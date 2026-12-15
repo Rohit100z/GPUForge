@@ -5,12 +5,15 @@
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
 compare CPU and GPU implementations of computational workloads; the current
-work is limited to the native project foundation and command-line interface.
+implementation includes the native project foundation, CLI, and base CPU
+matrix storage.
 
 ## Current implementation
 
 - A modular C++17 core library and `gpuforge` executable, configured with CMake
   and Ninja.
+- A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
+  storage and checked element access; arithmetic operations are not implemented.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.

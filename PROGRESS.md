@@ -1,13 +1,13 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 1 - Project Foundation
+Phase 2 - CPU Computation Engine
 
 ## Current task
-Phase 1 project documentation is complete and awaiting user review.
+First Phase 2 milestone complete: contiguous row-major matrix storage.
 
 ## Current branch
-feature/project-foundation
+feature/cpu-matmul
 
 ## Completed tasks
 - Inspected the workspace and development environment.
@@ -71,11 +71,18 @@ feature/project-foundation
 - Updated README.md and added docs/BUILDING.md with current features, platform setup, verified preset commands, CLI behavior, limitations, and project-documentation links.
 - Re-ran the documented local MSVC Debug and Release commands: all 11 tests passed in each configuration (0.55 and 1.09 seconds).
 - Verified the documented MSVC Release production configuration with BUILD_TESTING=OFF; the build completed and `gpuforge --version` printed `GPUForge 0.1.0`.
+- Phase 1 completed: pull request #2 was merged into develop as acf60f5; all four CI runs, including post-merge CI, passed.
+- Verified local develop is synchronized with origin/develop and feature/project-foundation was deleted locally and remotely; started Phase 2 on feature/cpu-matmul with a clean working tree.
+- Added the C++17 gpuforge::cpu::Matrix value type with contiguous row-major std::vector<float> storage.
+- Added checked construction, zero-dimension support, const-correct access, overflow protection, copy independence, and invariant-preserving move operations.
+- Added 12 Matrix unit tests and linked the CPU implementation and tests through the existing CMake targets.
+- Verified MSVC Debug and Release builds; all 23 CTest tests passed in both configurations.
+- Verified the compiler as MSVC 19.29.30159.0 x64, with CMake 3.20.21032501 and Ninja 1.10.2.
+- Verified git diff --check after the Matrix implementation and documentation updates.
 
 ## Pending tasks
-- Review the Phase 1 documentation changes.
-- Investigate the hosted MSVC action Node.js deprecation annotation; it did not fail the CI run.
-- Consider addressing the non-blocking CMake CMP0135 FetchContent warning in a separate focused change.
+- Review the completed Matrix storage milestone.
+- Matrix multiplication, tiling, multithreading, OpenMP, SIMD, benchmarking, and OpenCL remain unstarted.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -89,6 +96,7 @@ Commit 3ea139e is the synchronized automated-testing milestone. User-verified re
 Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 passed Windows/MSVC Debug, Windows/MSVC Release, Ubuntu/GCC Debug, and Ubuntu/GCC Release.
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
+Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is active on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built the Matrix implementation in Debug and Release.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -106,6 +114,8 @@ CTest results:
 - Hosted CI run 49573010406: all four matrix jobs passed; each job builds and runs CTest with zero-tests treated as an error.
 - Current local MSVC verification: Debug 11/11 passed (0.55 seconds); Release 11/11 passed (1.09 seconds).
 - Current local production verification: Release configured and built with BUILD_TESTING=OFF; `gpuforge --version` printed `GPUForge 0.1.0`.
+- Phase 1 post-merge CI: all four GitHub Actions workflow runs passed, including the post-merge run (user-verified).
+- Matrix storage: Debug 23/23 passed (1.36 seconds); Release 23/23 passed (0.76 seconds), including the existing CLI integration tests.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -114,6 +124,7 @@ CTest results:
 - Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
+- No matrix multiplication or other computation has been implemented yet.
 
 ## Important technical decisions
 - Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
@@ -133,4 +144,4 @@ CTest results:
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Review README.md, docs/BUILDING.md, and PROGRESS.md. Suggested atomic commit: `docs: document project setup and build workflow`. Do not commit or push without user approval. Phase 2, workloads, OpenCL, benchmarks, frontend, release automation, and deployment have not started.
+Review the Matrix storage changes. Suggested atomic commit: `feat(cpu): add contiguous matrix storage`. Do not commit, push, merge, or start matrix multiplication without user approval.

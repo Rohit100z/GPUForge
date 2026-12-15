@@ -1,8 +1,8 @@
 # Building GPUForge
 
-This guide covers the project as it exists today: a C++17 core library, CLI,
-and unit/integration tests. GPU workloads and benchmark functionality are not
-implemented yet.
+This guide covers the project as it exists today: a C++17 core library, a
+row-major matrix storage type, CLI, and unit/integration tests. Matrix
+arithmetic, GPU workloads, and benchmark functionality are not implemented yet.
 
 ## Prerequisites
 

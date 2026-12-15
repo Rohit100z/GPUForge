@@ -19,3 +19,11 @@ CLI or future UI
 - Numerical validation is independent of benchmark timing.
 - Benchmark exports use a stable schema for the dashboard.
 - Unnecessary inheritance and premature abstraction are avoided.
+
+## Current implementation
+
+The `gpuforge-core` library contains the CLI foundation and
+`gpuforge::cpu::Matrix`, a C++17 row-major matrix backed by one contiguous
+`std::vector<float>`. The matrix currently provides storage and checked element
+access only. Zero dimensions are valid and produce an empty matrix; computation
+and backend execution are not yet implemented.
