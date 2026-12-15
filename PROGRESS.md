@@ -4,7 +4,7 @@
 Phase 4 - OpenCL Integration
 
 ## Current task
-Integrate and verify a portable OpenCL GPU backend for the Intel Arc hardware.
+Complete final Phase 4 documentation, hosted CI verification, and prepare PR-ready state.
 
 ## Current branch
 feature/opencl-backend
@@ -22,6 +22,12 @@ feature/opencl-backend
 - Integrated OpenCL into benchmark algorithms, CLI backend selection, and schema-v2 JSON/CSV exports with separate transfer and kernel timings.
 - Verified 66/66 MSVC Debug CTest tests, including live Intel Arc vector and matrix kernel execution.
 - Captured a live 128-square OpenCL benchmark: kernel mean 0.021 ms, kernel GFLOPS 198.876, and maximum absolute CPU-reference error 3.814697265625e-06.
+- Verified OpenCL-enabled MSVC Release 66/66 tests and OpenCL-disabled MSVC Debug 62 passing plus four explicit GPU skips.
+- Ran Release CPU/OpenCL square-matrix sweeps at 128, 256, 512, and 1024; saved corrected schema-v2 exports and two Phase 4 comparison plots.
+- Rechecked the 1024 SSE2 SIMD CPU result as 297.775 ms mean in the final Phase 4 run.
+- Corrected and committed monotonic OpenCL kernel timing as 9eea42f.
+- Reconfigured Release after the timing fix and reran final schema-v2 128/256/512/1024 exports with commit metadata 9eea42f.
+- Committed and verified 16 Phase 4 CSV/JSON exports and two representative comparison plots with one run record per configuration/format pair.
 - Inspected the workspace and development environment.
 - Confirmed the project directory was empty.
 - Initialized an isolated Git repository at the project directory.
@@ -144,11 +150,9 @@ feature/opencl-backend
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Build and test OpenCL-enabled Release.
-- Verify OpenCL-disabled and production-only builds.
-- Run practical CPU/OpenCL benchmark sweeps through 1024 where resources permit.
-- Generate and document representative benchmark plots and actual device metadata.
-- Complete hosted Windows/Linux CI and fix only Phase 4-related CI issues.
+- Commit and push the corrected timing implementation, benchmark exports, plots, and documentation.
+- Verify hosted Windows/Linux CI for the final feature branch.
+- Complete final Phase 4 progress record and prepare PR report.
 - Await approval before creating or merging a pull request or starting Phase 5.
 
 ## Build status
@@ -216,6 +220,9 @@ CTest results:
 - Final production-only MSVC Release: BUILD_TESTING=OFF build succeeded; only gpuforge and gpuforge-core targets were generated; version command succeeded.
 - Visualization validation: Python syntax compilation succeeded; all seven plots regenerated from CSV and JSON inputs. The plotter handled 156 records representing both formats of the 78 unique runs.
 - Phase 4 OpenCL Debug: 66/66 CTest tests passed, including live vector-add and rectangular-matmul GPU execution and zero/invalid-dimension checks.
+- Phase 4 OpenCL Release: 66/66 CTest tests passed, including live GPU vector and matrix tests.
+- Phase 4 OpenCL-disabled Debug: 62 passed, 4 skipped; GPU-dependent tests report explicit skip status.
+- Phase 4 production-only Release with OpenCL disabled: build succeeded and `gpuforge info` reported `OpenCL GPU: unavailable`.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -251,4 +258,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Wait for approval before creating/merging a pull request or starting Phase 4.
+Commit and push the final verified Phase 4 implementation, inspect hosted CI, and stop before PR merge or Phase 5.

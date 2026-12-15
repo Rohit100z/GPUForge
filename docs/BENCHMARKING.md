@@ -69,7 +69,9 @@ and environment; do not infer universal performance from this laptop's data.
 
 ## Result schema
 
-Both export formats identify the data with `schema_version: 1`.
+Exports identify the data with `schema_version: 1` for the Phase 3 CPU
+schema or `schema_version: 2` for CPU/OpenCL exports. Phase 4 OpenCL rows add
+host-to-device, kernel, and device-to-host mean timing fields.
 
 - JSON stores host/build metadata, benchmark configuration, and a result
   object per algorithm. Timing statistics, validation, availability, GFLOPS,
@@ -162,6 +164,28 @@ with a larger stride.
 The saved data consists of 13 configurations (four sizes, four thread counts,
 and five tile sizes), in CSV and JSON, plus seven PNG plots under
 `benchmarks/`. No GPU execution was performed.
+
+## Phase 4 CPU and Intel Arc results
+
+The Release Phase 4 sweeps used the same seed and repetition policy on the
+Intel Arc iGPU and MSVC 19.29.30159.0 host:
+
+| Size | Naive CPU mean | SSE2 SIMD CPU mean | OpenCL kernel mean | OpenCL end-to-end mean | Maximum absolute error |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 3.272 ms | 0.548 ms | 0.199 ms | 1.348 ms | 3.81e-6 |
+| 256 | 34.627 ms | 4.618 ms | 1.380 ms | 2.746 ms | 6.68e-6 |
+| 512 | 289.443 ms | 51.198 ms | 13.208 ms | 17.874 ms | 9.54e-6 |
+| 1024 | 7371.256 ms | 297.775 ms | 103.713 ms | 114.911 ms | 1.91e-5 |
+
+The 1024 OpenCL kernel and end-to-end values should not be compared directly
+with Phase 3's earlier 1024 SIMD result: the runs used separate timing
+sessions and system conditions. The 1024 SIMD result was rechecked in the
+Phase 4 final Release run as 297.775 ms.
+
+The iGPU shares system memory. The host-to-device and device-to-host exports
+are shared-memory operation measurements, not discrete PCIe transfer costs.
+The OpenCL result schema separates these fields from kernel timing and
+end-to-end timing.
 
 ## Reproducibility and limitations
 

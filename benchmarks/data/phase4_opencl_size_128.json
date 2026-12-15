@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "metadata": {
+    "timestamp_utc": "2026-12-15T19:01:27Z",
+    "gpuforge_version": "0.1.0",
+    "git_commit": "9eea42f",
+    "operating_system": "Windows",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpu_count": 22,
+    "compiler": "MSVC",
+    "compiler_version": "19.29.30159.0",
+    "build_configuration": "Release"
+  },
+  "configuration": {
+    "workload": "matmul",
+    "backend": "cpu",
+    "rows": 128,
+    "inner": 128,
+    "cols": 128,
+    "thread_count": 1,
+    "tile_size": 32,
+    "warmup_iterations": 1,
+    "repetitions": 5,
+    "seed": 5489,
+    "absolute_tolerance": 1.0000000000000001e-05,
+    "relative_tolerance": 0.0001
+  },
+  "results": [
+    {"algorithm": "naive", "execution_mode": "scalar", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":16384,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":0.57150000000000001,"computation":{"sample_count":5,"minimum_ms":2.4161999999999999,"maximum_ms":4.0872999999999999,"mean_ms":3.27162,"median_ms":3.1637,"standard_deviation_ms":0.62452841536634662},"end_to_end":{"sample_count":5,"minimum_ms":2.7258,"maximum_ms":4.5021000000000004,"mean_ms":3.6101199999999998,"median_ms":3.8639000000000001,"standard_deviation_ms":0.65044628187114739}}, "gflops":1.2820266412358403, "speedup":1},
+    {"algorithm": "opencl", "execution_mode": "opencl", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":16384,"maximum_absolute_error":3.814697265625e-06,"mean_absolute_error":3.7351936743590386e-07,"mean_squared_error":2.6759790370255311e-13,"root_mean_squared_error":5.1729866006259194e-07,"maximum_relative_error":0.001067528609583967,"message":"Validation passed"}, "timing": {"initialization_ms":0.57150000000000001,"computation":{"sample_count":5,"minimum_ms":0.15920000000000001,"maximum_ms":0.32029999999999997,"mean_ms":0.19919999999999999,"median_ms":0.16370000000000001,"standard_deviation_ms":0.06177954353991294},"end_to_end":{"sample_count":5,"minimum_ms":0.89810000000000001,"maximum_ms":2.2437999999999998,"mean_ms":1.34832,"median_ms":1.0550999999999999,"standard_deviation_ms":0.52356784622434549},"opencl_host_to_device":{"sample_count":5,"minimum_ms":0.028443,"maximum_ms":0.98497699999999999,"mean_ms":0.2540174,"median_ms":0.090434,"standard_deviation_ms":0.36686945988054115},"opencl_kernel":{"sample_count":5,"minimum_ms":0.15920000000000001,"maximum_ms":0.32029999999999997,"mean_ms":0.19919999999999999,"median_ms":0.16370000000000001,"standard_deviation_ms":0.06177954353991294},"opencl_device_to_host":{"sample_count":5,"minimum_ms":0.00010399999999999999,"maximum_ms":0.017312999999999999,"mean_ms":0.008473399999999999,"median_ms":0.012271000000000001,"standard_deviation_ms":0.0070636694316764288}}, "gflops":21.05574297188755, "speedup":16.423795180722891}
+  ]
+}
