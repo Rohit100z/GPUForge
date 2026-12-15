@@ -115,6 +115,8 @@ feature/benchmark-engine
 - Added versioned JSON/CSV result exports with timestamp, Git/compiler/build/OS/CPU metadata and validation results.
 - MSVC Debug suite passed 61/61 tests (0 failed, 0 skipped); optional OpenMP/SSE2-disabled Debug suite also passed 61/61 (0 failed, 0 skipped).
 - Parsed generated JSON with Python and verified CSV headers/data have matching field counts.
+- Configured OpenMP multiplication to honor the requested benchmark thread count while retaining its runtime-default behavior for existing API calls; rejected values outside the OpenMP integer range.
+- MSVC Release with the configurable OpenMP worker count passed 62/62 tests (0 failed, 0 skipped); Debug passed 62/62 (0 failed, 0 skipped).
 
 ## Pending tasks
 - Add Python visualization scripts and generate plots from committed benchmark data.
@@ -140,9 +142,9 @@ OpenMP, and compiler-detected SSE2 variants support rectangular matrices and
 validate compatibility. Debug and Release suites each passed all 38 tests
 with both optional backends enabled.
 Phase 3 benchmark and validation APIs, CLI, and exports build with MSVC Debug.
-The expanded suite passes 61/61 tests with optional backends enabled and
-61/61 with OpenMP/SSE2 disabled; Release, production-only, and hosted CI checks
-remain pending.
+The expanded suite passes 62/62 tests in Debug and Release with optional
+backends enabled. The pre-thread-configuration optional-disabled Debug suite
+passed 61/61; it will be rerun before final verification.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -173,6 +175,8 @@ CTest results:
 - Final hosted CI run 49593817948: all four matrix jobs passed on the completed Phase 2 branch.
 - Phase 3 current MSVC Debug: 61 passed, 0 failed, 0 skipped (3.58 seconds).
 - Phase 3 MSVC Debug with OpenMP and SSE2 disabled: 61 passed, 0 failed, 0 skipped (3.43 seconds).
+- Phase 3 MSVC Debug after OpenMP thread configuration: 62 passed, 0 failed, 0 skipped (3.58 seconds).
+- Phase 3 MSVC Release after OpenMP thread configuration: 62 passed, 0 failed, 0 skipped (3.10 seconds).
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.

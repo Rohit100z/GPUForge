@@ -2,9 +2,14 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <thread>
 #include <vector>
+
+#if defined(GPUFORGE_HAS_OPENMP)
+#include <omp.h>
+#endif
 
 #if defined(GPUFORGE_HAS_SIMD)
 #include <emmintrin.h>
@@ -151,7 +156,12 @@ Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t threa
     return result;
 }
 
-Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs) {
+Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs,
+                       std::size_t thread_count) {
+    if (thread_count > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        throw std::invalid_argument("OpenMP thread count exceeds the supported range");
+    }
+
     validate_compatible_dimensions(lhs, rhs);
 
     Matrix result(lhs.rows(), rhs.cols());
@@ -167,13 +177,16 @@ Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs) {
     float* result_data = result.data();
 
 #if defined(GPUFORGE_HAS_OPENMP)
-#pragma omp parallel for schedule(static)
+    const int worker_count =
+        thread_count == 0 ? omp_get_max_threads() : static_cast<int>(thread_count);
+#pragma omp parallel for schedule(static) num_threads(worker_count)
     for (std::int64_t row = 0; row < static_cast<std::int64_t>(lhs.rows()); ++row) {
         const std::size_t row_index = static_cast<std::size_t>(row);
         multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols,
                           row_index, row_index + 1);
     }
 #else
+    (void)thread_count;
     multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
                       lhs.rows());
 #endif

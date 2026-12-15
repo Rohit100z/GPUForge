@@ -27,7 +27,7 @@ cpu::Matrix multiply(Algorithm algorithm, const cpu::Matrix& lhs,
     case Algorithm::parallel:
         return cpu::multiply_parallel(lhs, rhs, options.thread_count);
     case Algorithm::openmp:
-        return cpu::multiply_openmp(lhs, rhs);
+        return cpu::multiply_openmp(lhs, rhs, options.thread_count);
     case Algorithm::simd:
         return cpu::multiply_simd(lhs, rhs);
     }

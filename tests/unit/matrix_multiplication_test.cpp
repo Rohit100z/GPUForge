@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cmath>
+#include <limits>
 #include <random>
 #include <stdexcept>
 
@@ -147,6 +148,17 @@ TEST(MatrixMultiplicationTest, OpenMpVariantMatchesKnownProduct) {
     const Matrix rhs = known_rhs();
 
     expect_known_product(multiply_openmp(lhs, rhs));
+    expect_known_product(multiply_openmp(lhs, rhs, 2));
+}
+
+TEST(MatrixMultiplicationTest, RejectsOpenMpThreadCountOutsideIntegerRange) {
+    const Matrix lhs(1, 1);
+    const Matrix rhs(1, 1);
+
+    EXPECT_THROW(multiply_openmp(lhs, rhs,
+                                 static_cast<std::size_t>(
+                                     std::numeric_limits<int>::max()) + 1U),
+                 std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, ReportsOpenMpCapabilityAccurately) {
