@@ -1,13 +1,13 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 1 - Project Foundation
+Phase 2 - CPU Computation Engine (complete; awaiting review)
 
 ## Current task
-Phase 1 project documentation is complete and awaiting user review.
+Phase 2 complete; Phase 3 has not started.
 
 ## Current branch
-feature/project-foundation
+feature/cpu-matmul
 
 ## Completed tasks
 - Inspected the workspace and development environment.
@@ -71,11 +71,44 @@ feature/project-foundation
 - Updated README.md and added docs/BUILDING.md with current features, platform setup, verified preset commands, CLI behavior, limitations, and project-documentation links.
 - Re-ran the documented local MSVC Debug and Release commands: all 11 tests passed in each configuration (0.55 and 1.09 seconds).
 - Verified the documented MSVC Release production configuration with BUILD_TESTING=OFF; the build completed and `gpuforge --version` printed `GPUForge 0.1.0`.
+- Phase 1 completed: pull request #2 was merged into develop as acf60f5; all four CI runs, including post-merge CI, passed.
+- Verified local develop is synchronized with origin/develop and feature/project-foundation was deleted locally and remotely; started Phase 2 on feature/cpu-matmul with a clean working tree.
+- Added the C++17 gpuforge::cpu::Matrix value type with contiguous row-major std::vector<float> storage.
+- Added checked construction, zero-dimension support, const-correct access, overflow protection, copy independence, and invariant-preserving move operations.
+- Added 12 Matrix unit tests and linked the CPU implementation and tests through the existing CMake targets.
+- Verified MSVC Debug and Release builds; all 23 CTest tests passed in both configurations.
+- Verified the compiler as MSVC 19.29.30159.0 x64, with CMake 3.20.21032501 and Ninja 1.10.2.
+- Verified git diff --check after the Matrix implementation and documentation updates.
+- Committed the verified Matrix storage milestone as 3bff814 (`feat(cpu): add contiguous matrix storage`).
+- Updated .github/copilot-instructions.md for Accelerated Development Mode and the current approval boundaries.
+- Committed the persistent workflow update as 3bd49d8 (`docs: adopt accelerated development workflow`).
+- Implemented the naive `i-j-k` multiplication reference, dimension compatibility validation, and zero-dimension behavior.
+- Added known rectangular-result, incompatible-input, zero-inner-dimension, and zero-output tests.
+- Verified the naive multiplication milestone: MSVC Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
+- Added the cache-aware `i-k-j` loop-order implementation and reused the known rectangular-product test data.
+- Verified cache-aware multiplication: MSVC Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
+- Added tiled multiplication with positive configurable tile sizes and overflow-safe bounds for partial edge tiles.
+- Tested non-divisible dimensions with tile sizes smaller than, equal to, and larger than the inputs.
+- Verified tiled multiplication and all regressions: MSVC Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
+- Added `std::thread` multiplication, balanced row partitioning, worker-count validation/capping, and exception-safe joining if thread creation fails.
+- Linked the portable CMake Threads target and tested uneven work distribution and worker capping.
+- Verified multithreaded multiplication and regressions: MSVC Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
+- Added optional OpenMP detection, a row-parallel OpenMP implementation, a public capability query, and a portable `i-k-j` fallback when OpenMP is disabled or unavailable.
+- Verified OpenMP-enabled MSVC Debug 35/35 passed (1.99 seconds) and Release 35/35 passed (1.57 seconds); disabling OpenMP also passed Debug 35/35 (1.76 seconds).
+- Added deterministic seeded rectangular/square randomized comparisons against the naive reference using absolute-plus-relative floating-point tolerances, including all zero-dimension shapes.
+- Verified OpenMP implementation with the expanded suite: Debug 36/36 passed (2.01 seconds); Release 36/36 passed (1.68 seconds); OpenMP-disabled Debug fallback 36/36 passed (1.83 seconds).
+- Added compiler-detected x64 SSE2 multiplication with a portable `i-k-j` fallback, runtime capability reporting, unaligned vector loads, and a scalar tail for non-multiple-of-four columns.
+- Verified OpenMP and SSE2 enabled: Debug 38/38 passed (1.22 seconds); Release 38/38 passed (1.76 seconds).
+- Verified OpenMP and SSE2 disabled: Debug 38/38 passed (1.94 seconds), including capability/fallback checks for both APIs.
+- Documented the CPU loop orders, tiling, row-level parallelism, optional backend fallbacks, and floating-point validation policy in the architecture guide.
+- Verified the production-only Release build with `BUILD_TESTING=OFF`; `gpuforge --version` printed `GPUForge 0.1.0`.
+- Hosted GitHub Actions run 49592535107 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for commit 545886e.
+- Hosted GitHub Actions run 49593259355 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for commit 96522e9.
+- Final hosted GitHub Actions run 49593817948 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for completion commit ff938d8.
+- Pushed the completed Phase 2 branch; local `feature/cpu-matmul` is synchronized with origin and the worktree is clean.
 
 ## Pending tasks
-- Review the Phase 1 documentation changes.
-- Investigate the hosted MSVC action Node.js deprecation annotation; it did not fail the CI run.
-- Consider addressing the non-blocking CMake CMP0135 FetchContent warning in a separate focused change.
+- No Phase 2 implementation tasks remain. Pull-request review/creation is the next user decision; Phase 3, merging, and benchmarking remain unstarted.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -89,6 +122,11 @@ Commit 3ea139e is the synchronized automated-testing milestone. User-verified re
 Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 passed Windows/MSVC Debug, Windows/MSVC Release, Ubuntu/GCC Debug, and Ubuntu/GCC Release.
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
+Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is complete on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built and tested the CPU matrix implementations in Debug and Release.
+The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, optional
+OpenMP, and compiler-detected SSE2 variants support rectangular matrices and
+validate compatibility. Debug and Release suites each passed all 38 tests
+with both optional backends enabled.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -106,6 +144,17 @@ CTest results:
 - Hosted CI run 49573010406: all four matrix jobs passed; each job builds and runs CTest with zero-tests treated as an error.
 - Current local MSVC verification: Debug 11/11 passed (0.55 seconds); Release 11/11 passed (1.09 seconds).
 - Current local production verification: Release configured and built with BUILD_TESTING=OFF; `gpuforge --version` printed `GPUForge 0.1.0`.
+- Phase 1 post-merge CI: all four GitHub Actions workflow runs passed, including the post-merge run (user-verified).
+- Matrix storage: Debug 23/23 passed (1.36 seconds); Release 23/23 passed (0.76 seconds), including the existing CLI integration tests.
+- Naive multiplication: Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
+- Cache-aware multiplication: Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
+- Tiled multiplication: Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
+- Multithreaded multiplication: Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
+- OpenMP and SSE2 enabled: final Debug 38/38 passed (1.22 seconds); final Release 38/38 passed (1.76 seconds).
+- OpenMP and SSE2 disabled: final Debug 38/38 passed (1.94 seconds), including capability/fallback verification.
+- Production-only Release: configured and built with `BUILD_TESTING=OFF`; the executable printed `GPUForge 0.1.0`.
+- Hosted CI run 49592535107: Windows/MSVC Debug and Release, Ubuntu/GCC Debug and Release all passed.
+- Final hosted CI run 49593817948: all four matrix jobs passed on the completed Phase 2 branch.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -114,6 +163,7 @@ CTest results:
 - Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
+- No OpenCL kernel execution, GPU workload, or benchmark has been implemented; these remain outside or after the current Phase 2 scope.
 
 ## Important technical decisions
 - Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
@@ -131,6 +181,7 @@ CTest results:
 - Pin CI actions to immutable commit SHAs and grant only contents: read permissions.
 - Use CTest's --no-tests=error so a successful CI test step requires discovered tests.
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
+- Enable OpenMP and SSE2 only when CMake detects support; both public APIs retain portable `i-k-j` fallbacks when their optional backend is disabled or unavailable.
 
 ## Next action
-Review README.md, docs/BUILDING.md, and PROGRESS.md. Suggested atomic commit: `docs: document project setup and build workflow`. Do not commit or push without user approval. Phase 2, workloads, OpenCL, benchmarks, frontend, release automation, and deployment have not started.
+Await user review of Phase 2. Do not merge the pull request or begin Phase 3 without approval.

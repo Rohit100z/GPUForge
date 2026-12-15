@@ -12,14 +12,54 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(GPUFORGE_ENABLE_OPENMP "Enable the OpenMP matrix multiplication backend when available" ON)
+option(GPUFORGE_ENABLE_SIMD "Enable compiler-supported SSE2 matrix multiplication" ON)
+
+find_package(Threads REQUIRED)
+if(GPUFORGE_ENABLE_OPENMP)
+    find_package(OpenMP QUIET COMPONENTS CXX)
+endif()
+if(GPUFORGE_ENABLE_SIMD)
+    include(CheckCXXSourceCompiles)
+    check_cxx_source_compiles(
+        "#if !defined(_M_X64) && !defined(_M_AMD64) && !defined(__x86_64__)
+        #error SSE2 is only enabled when guaranteed by the x64 ABI
+        #endif
+        #include <emmintrin.h>
+        int main() {
+            __m128 values = _mm_setzero_ps();
+            values = _mm_add_ps(values, _mm_mul_ps(values, values));
+            return _mm_cvtsi128_si32(_mm_castps_si128(values));
+        }"
+        GPUFORGE_COMPILER_HAS_X64_SSE2
+    )
+endif()
+
 add_library(gpuforge-core
     src/core/application.cpp
+    src/cpu/matrix.cpp
+    src/cpu/matrix_multiplication.cpp
 )
 
 target_include_directories(gpuforge-core
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+target_link_libraries(gpuforge-core PUBLIC Threads::Threads)
+if(GPUFORGE_ENABLE_OPENMP AND OpenMP_CXX_FOUND)
+    target_link_libraries(gpuforge-core PUBLIC OpenMP::OpenMP_CXX)
+    target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_HAS_OPENMP=1)
+    message(STATUS "GPUForge OpenMP backend enabled")
+else()
+    message(STATUS "GPUForge OpenMP backend unavailable; using the portable fallback")
+endif()
+if(GPUFORGE_ENABLE_SIMD AND GPUFORGE_COMPILER_HAS_X64_SSE2)
+    target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_HAS_SIMD=1)
+    message(STATUS "GPUForge SSE2 SIMD backend enabled")
+else()
+    message(STATUS "GPUForge SSE2 SIMD backend unavailable; using the portable fallback")
+endif()
 
 target_compile_features(gpuforge-core PUBLIC cxx_std_17)
 target_compile_definitions(gpuforge-core

@@ -1,20 +1,26 @@
 # GPUForge
 
-[![CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml/badge.svg?branch=feature%2Fproject-foundation)](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
+[![CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
 
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
 compare CPU and GPU implementations of computational workloads; the current
-work is limited to the native project foundation and command-line interface.
+implementation includes the native project foundation, CLI, and CPU matrix
+storage and multiplication variants.
 
 ## Current implementation
 
 - A modular C++17 core library and `gpuforge` executable, configured with CMake
   and Ninja.
+- A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
+  storage and checked element access.
+- Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
+  multiplication variants, with optional OpenMP and SSE2 SIMD backends when
+  supported.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.
-- Six GoogleTest unit cases and five executable-level CTest integration cases.
+- 33 GoogleTest unit cases and five executable-level CTest integration cases.
 - A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
   Debug and Release.
 
@@ -30,8 +36,10 @@ needs follow-up.
 .github/workflows/ci.yml       Cross-platform build and test workflow
 docs/                          Architecture, build, and Git workflow guides
 include/gpuforge/core/          Public core headers
+include/gpuforge/cpu/           CPU matrix and multiplication APIs
 scripts/                        Local Windows MSVC environment helper
 src/core/                       Core application implementation
+src/cpu/                        Matrix and CPU multiplication implementations
 src/main.cpp                    Minimal executable entry point
 tests/unit/                     Core-level GoogleTest cases
 tests/integration/              Executable-level CLI tests
@@ -59,11 +67,12 @@ arguments return `2`.
 
 ## Scope and roadmap
 
-No matrix multiplication, OpenCL kernel execution, GPU acceleration,
-benchmarking, result export, or frontend functionality has been implemented,
-and no performance results are claimed. CPU workloads are planned for Phase 2;
-benchmarking, OpenCL, additional workloads, and the dashboard follow in later
-phases. See the [roadmap](ROADMAP.md) for the full sequence.
+Naive, cache-aware, tiled, and multithreaded CPU matrix multiplication are
+implemented. OpenMP and SSE2 are detected and enabled when supported; both
+APIs retain portable scalar fallbacks. OpenCL kernel execution, GPU
+acceleration, benchmarking, result export, and frontend functionality are not
+implemented, and no performance results are claimed.
+See the [roadmap](ROADMAP.md) for the full sequence.
 
 ## Project documentation
 
