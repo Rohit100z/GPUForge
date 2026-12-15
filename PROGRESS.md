@@ -79,10 +79,13 @@ feature/cpu-matmul
 - Verified MSVC Debug and Release builds; all 23 CTest tests passed in both configurations.
 - Verified the compiler as MSVC 19.29.30159.0 x64, with CMake 3.20.21032501 and Ninja 1.10.2.
 - Verified git diff --check after the Matrix implementation and documentation updates.
+- Committed the verified Matrix storage milestone as 3bff814 (`feat(cpu): add contiguous matrix storage`).
+- Updated .github/copilot-instructions.md for Accelerated Development Mode and the current approval boundaries.
 
 ## Pending tasks
-- Review the completed Matrix storage milestone.
-- Matrix multiplication, tiling, multithreading, OpenMP, SIMD, benchmarking, and OpenCL remain unstarted.
+- Complete the remaining Phase 2 matrix multiplication implementations and correctness tests.
+- Commit each verified implementation atomically and push feature/cpu-matmul after Phase 2 completion.
+- Matrix multiplication, tiling, multithreading, OpenMP, SIMD, benchmarking, and OpenCL were not part of the Matrix storage commit.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -144,4 +147,4 @@ CTest results:
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Review the Matrix storage changes. Suggested atomic commit: `feat(cpu): add contiguous matrix storage`. Do not commit, push, merge, or start matrix multiplication without user approval.
+Proceed with the naive multiplication implementation and then the remaining Phase 2 milestones. Matrix storage commit 3bff814 is complete; no Phase 3 work or pull-request merge is authorized.
