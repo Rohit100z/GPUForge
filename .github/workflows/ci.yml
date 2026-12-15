@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/**
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }} / ${{ matrix.build_type }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            compiler: MSVC
+            build_type: Debug
+            preset: debug
+            cc: cl.exe
+            cxx: cl.exe
+          - os: windows-latest
+            compiler: MSVC
+            build_type: Release
+            preset: release
+            cc: cl.exe
+            cxx: cl.exe
+          - os: ubuntu-latest
+            compiler: GCC
+            build_type: Debug
+            preset: debug
+            cc: gcc
+            cxx: g++
+          - os: ubuntu-latest
+            compiler: GCC
+            build_type: Release
+            preset: release
+            cc: gcc
+            cxx: g++
+    env:
+      BUILD_PRESET: ${{ matrix.preset }}
+      BUILD_TESTING: ON
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Initialize MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+
+      - name: Verify Windows toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($tool in @('cl', 'cmake', 'ninja')) {
+            $command = Get-Command $tool -ErrorAction SilentlyContinue
+            if (-not $command) {
+              throw "Required tool '$tool' is not available on PATH."
+            }
+            Write-Host "$tool`: $($command.Source)"
+          }
+          cmake --version
+          ninja --version
+
+      - name: Verify Linux toolchain
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in g++ cmake ninja; do
+            command -v "$tool"
+          done
+          g++ --version
+          cmake --version
+          ninja --version
+
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # Each matrix job starts on a clean hosted runner, so preset build trees have no cached compiler.
+        run: cmake --preset "$env:BUILD_PRESET" -DBUILD_TESTING="$env:BUILD_TESTING"
+
+      - name: Configure Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        # Each matrix job starts on a clean hosted runner, so preset build trees have no cached compiler.
+        run: cmake --preset "$BUILD_PRESET" -DBUILD_TESTING="$BUILD_TESTING"
+
+      - name: Verify MSVC compiler identity
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compilerFiles = Get-ChildItem "build/$env:BUILD_PRESET/CMakeFiles" -Filter CMake*Compiler.cmake -Recurse
+          foreach ($language in @('C', 'CXX')) {
+            $compilerFile = $compilerFiles | Where-Object { $_.Name -eq "CMake${language}Compiler.cmake" } | Select-Object -First 1
+            if (-not $compilerFile) {
+              throw "CMake compiler metadata for $language was not generated."
+            }
+            $compilerInfo = Get-Content $compilerFile.FullName -Raw
+            $idPattern = 'set\(CMAKE_' + $language + '_COMPILER_ID "MSVC"\)'
+            if ($compilerInfo -notmatch $idPattern) {
+              throw "Expected MSVC for $language compiler."
+            }
+            $versionPattern = 'set\(CMAKE_' + $language + '_COMPILER_VERSION "([^"]+)"\)'
+            $version = [regex]::Match($compilerInfo, $versionPattern).Groups[1].Value
+            Write-Host "$language compiler: MSVC $version"
+          }
+
+      - name: Verify GCC compiler identity
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for language in C CXX; do
+            compiler_file="$(find "build/$BUILD_PRESET/CMakeFiles" -name "CMake${language}Compiler.cmake" -print -quit)"
+            test -n "$compiler_file"
+            grep -q "set(CMAKE_${language}_COMPILER_ID \"GNU\")" "$compiler_file"
+            version="$(sed -n "s/.*set(CMAKE_${language}_COMPILER_VERSION \"\\([^\"]*\\)\").*/\\1/p" "$compiler_file")"
+            echo "$language compiler: GNU $version"
+          done
+
+      - name: Build
+        run: cmake --build --preset "${{ matrix.preset }}" --parallel 2
+
+      - name: Test
+        run: ctest --preset "${{ matrix.preset }}" --output-on-failure --no-tests=error

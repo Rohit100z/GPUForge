@@ -4,7 +4,7 @@
 Phase 1 - Project Foundation
 
 ## Current task
-Integrate GoogleTest and CTest, add unit and integration tests, and verify Debug/Release builds.
+Configure GitHub Actions CI for the four supported host/compiler/build configurations.
 
 ## Current branch
 feature/project-foundation
@@ -43,6 +43,8 @@ feature/project-foundation
 - Verified a production build succeeds with BUILD_TESTING=OFF.
 - Added 6 discovered GoogleTest unit cases and 5 executable-level CTest integration cases.
 - Verified commit 1c90c1a for CLI handling is the current synchronized remote commit.
+- Verified commit 3ea139e for GoogleTest and automated CLI tests is synchronized on the feature branch.
+- Recorded user-verified CTest results for commit 3ea139e: Debug 11/11 passed in 0.64 seconds; Release 11/11 passed in 0.44 seconds.
 - Removed hardcoded application versions from unit and integration test expectations.
 - Added the required nullptr sentinel to unit-test argv arrays without including it in argc.
 - Removed redundant enable_testing() after include(CTest).
@@ -52,9 +54,19 @@ feature/project-foundation
 - Rebuilt and tested with the local MSVC presets: Debug 11/11 passed in 0.59 seconds; Release 11/11 passed in 0.50 seconds.
 - Verified BUILD_TESTING=OFF builds and runs without test targets.
 - Verified a missing integration executable produces an explicit launch-error message.
+- Added .github/workflows/ci.yml with Windows/MSVC and Linux/GCC Debug and Release matrix entries.
+- Configured push, pull request, and manual workflow-dispatch triggers with read-only repository permissions.
+- Pinned checkout and MSVC environment actions to immutable commit SHAs.
+- Validated the workflow YAML and matrix structure locally with PyYAML; VS Code diagnostics reported no errors.
+- Confirmed local CMake/CTest supports --no-tests=error.
+- Diagnosed generic local Debug configuration selecting cached MinGW because CC/CXX were unset; the stale build/debug cache was left untouched.
+- Updated CI matrix environments to set Windows CC=cl.exe/CXX=cl.exe and Linux CC=gcc/CXX=g++.
+- Added post-configure checks for both C and C++ compiler identities and versions.
+- Configured a fresh local build/ci-local-msvc-cc directory with CC/CXX set to cl.exe; CMake detected MSVC 19.29.30159.0 for both C and C++.
+- Validated the Windows MSVC and Linux GCC compiler-identity check scripts against local CMake compiler metadata.
 
 ## Pending tasks
-- Configure basic GitHub Actions CI.
+- Run the workflow on GitHub after the user reviews and pushes the CI commit.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -64,6 +76,8 @@ GoogleTest and CTest are integrated. MSVC x64 Debug and Release builds pass all 
 The production-only Release build succeeded with BUILD_TESTING=OFF and ran `gpuforge --version`.
 After preset and test-maintenance improvements, local MSVC Debug and Release rebuilds succeeded and all 11 tests passed in each configuration.
 The production-only target list contains only `gpuforge` and `gpuforge-core`; `gpuforge --version` runs successfully.
+Commit 3ea139e is the synchronized automated-testing milestone. User-verified results were Debug 11/11 passed (0.64 seconds) and Release 11/11 passed (0.44 seconds).
+The GitHub Actions workflow is locally syntax/structure validated. GitHub-hosted execution has not yet occurred.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -74,8 +88,8 @@ CLI scenario verification passed:
 - unknown argument: exit 2
 - extra arguments: exit 2
 CTest results:
-- Debug: 11 passed, 0 failed, 0 skipped, 0.59 seconds (latest verification)
-- Release: 11 passed, 0 failed, 0 skipped, 0.50 seconds (latest verification)
+- Debug: 11 passed, 0 failed, 0 skipped, 0.64 seconds (user-verified on commit 3ea139e)
+- Release: 11 passed, 0 failed, 0 skipped, 0.44 seconds (user-verified on commit 3ea139e)
 - Breakdown: 6 GoogleTest unit tests plus 5 executable-level CTest integration tests
 - Missing-executable simulation: test script reports a process-launch error and exits 1.
 
@@ -83,7 +97,8 @@ CTest results:
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- GitHub Actions CI is intentionally deferred to a separate Phase 1 task.
+- CI has only been validated locally; the four hosted runner jobs have not been executed.
+- The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 
 ## Important technical decisions
 - Use a separate Git repository inside C:\Users\heran\Downloads\project instead of modifying the user's home-directory repository.
@@ -98,6 +113,9 @@ CTest results:
 - Use BUILD_TESTING to omit test targets from production builds.
 - Separate core stream tests from executable-level process tests.
 - Keep shared build/test presets in CMakePresets.json; keep machine-specific paths in ignored CMakeUserPresets.json.
+- Pin CI actions to immutable commit SHAs and grant only contents: read permissions.
+- Use CTest's --no-tests=error so a successful CI test step requires discovered tests.
+- Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Review these test and preset improvements, then confirm before staging or committing. No GitHub Actions, Phase 2, CPU workloads, OpenCL, benchmarks or frontend work has started.
+Review .github/workflows/ci.yml and PROGRESS.md, then confirm before staging or committing. GitHub-hosted execution should be verified after the user chooses to commit and push. No Phase 2, GPU-dependent CI tests, release automation, deployment, workloads, OpenCL, benchmarks or frontend work has started.
