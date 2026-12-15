@@ -103,7 +103,7 @@ TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
         gpuforge::benchmark::run_benchmark(small_options(),
                                            gpuforge::benchmark::all_algorithms());
 
-    ASSERT_EQ(report.results.size(), 6U);
+    ASSERT_EQ(report.results.size(), 7U);
     ASSERT_EQ(report.results.front().algorithm, gpuforge::benchmark::Algorithm::naive);
     for (const auto& result : report.results) {
         if (!result.available) {
@@ -207,7 +207,7 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
 
     const std::string json = read_file(json_path);
     const std::string csv = read_file(csv_path);
-    EXPECT_NE(json.find("\"schema_version\": 1"), std::string::npos);
+    EXPECT_NE(json.find("\"schema_version\": 2"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_model\": \"Test \\\"CPU\\\"\""), std::string::npos);
     EXPECT_NE(json.find("\"validation\": {\"status\":\"passed\""), std::string::npos);
     EXPECT_NE(json.find("\"speedup\":null"), std::string::npos);

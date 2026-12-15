@@ -27,10 +27,10 @@ elseif(CLI_SCENARIO STREQUAL "help")
         "  list-backends                List available CPU backends\n"
         "  benchmark --workload matmul  Benchmark matrix multiplication\n\n"
         "Benchmark options:\n"
-        "  --backend cpu                Select the CPU backend\n"
+        "  --backend cpu|opencl         Select the CPU or OpenCL backend\n"
         "  --size N                     Benchmark an NxN square matrix\n"
         "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n"
-        "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, all\n"
+        "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, all\n"
         "  --warmups N                  Warmup iterations (default: 1)\n"
         "  --repetitions N              Measured iterations (default: 3)\n"
         "  --threads N                  Worker threads (default: 1)\n"
@@ -123,7 +123,7 @@ if(CLI_SCENARIO STREQUAL "info")
         endif()
     endforeach()
 elseif(CLI_SCENARIO STREQUAL "list_backends")
-    foreach(required_text IN ITEMS "cpu: available" "openmp:" "simd:")
+    foreach(required_text IN ITEMS "cpu: available" "openmp:" "simd:" "opencl:")
         string(FIND "${actual_stdout}" "${required_text}" found_at)
         if(found_at EQUAL -1)
             message(FATAL_ERROR
@@ -139,7 +139,8 @@ elseif(CLI_SCENARIO STREQUAL "benchmark_smoke")
             "tiled,passed,"
             "parallel,passed,"
             "openmp,"
-            "simd,")
+            "simd,"
+            "opencl,")
         string(FIND "${actual_stdout}" "${required_text}" found_at)
         if(found_at EQUAL -1)
             message(FATAL_ERROR

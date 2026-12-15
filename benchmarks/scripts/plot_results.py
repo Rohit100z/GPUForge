@@ -14,12 +14,12 @@ import numpy as np
 import pandas as pd
 
 
-ALGORITHMS = ("naive", "ikj", "tiled", "parallel", "openmp", "simd")
+ALGORITHMS = ("naive", "ikj", "tiled", "parallel", "openmp", "simd", "opencl")
 
 
 def load_json(path: Path) -> pd.DataFrame:
     report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("schema_version") != 1:
+    if report.get("schema_version") not in (1, 2):
         raise ValueError(f"{path}: unsupported result schema version")
     metadata = report.get("metadata", {})
     configuration = report.get("configuration", {})
@@ -42,6 +42,15 @@ def load_json(path: Path) -> pd.DataFrame:
                 "computation_maximum_ms": computation.get("maximum_ms"),
                 "computation_standard_deviation_ms": computation.get(
                     "standard_deviation_ms"
+                ),
+                "opencl_host_to_device_mean_ms": (
+                    (timing.get("opencl_host_to_device") or {}).get("mean_ms")
+                ),
+                "opencl_kernel_mean_ms": (
+                    (timing.get("opencl_kernel") or {}).get("mean_ms")
+                ),
+                "opencl_device_to_host_mean_ms": (
+                    (timing.get("opencl_device_to_host") or {}).get("mean_ms")
                 ),
                 "end_to_end_mean_ms": (timing.get("end_to_end") or {}).get(
                     "mean_ms"
@@ -90,8 +99,8 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
     if missing:
         raise ValueError("Missing required result columns: " + ", ".join(sorted(missing)))
     schema_versions = pd.to_numeric(results["schema_version"], errors="coerce").dropna()
-    if schema_versions.empty or not schema_versions.eq(1).all():
-        raise ValueError("Only benchmark result schema version 1 is supported")
+    if schema_versions.empty or not schema_versions.isin([1, 2]).all():
+        raise ValueError("Only benchmark result schema versions 1 and 2 are supported")
 
     results["available"] = results["available"].astype(str).str.lower().eq("true")
     for column in (

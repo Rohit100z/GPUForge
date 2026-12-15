@@ -164,7 +164,7 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
     const BenchmarkMetadata& metadata = report.metadata;
     const BenchmarkOptions& options = report.options;
 
-    output << "{\n  \"schema_version\": 1,\n  \"metadata\": {\n"
+    output << "{\n  \"schema_version\": 2,\n  \"metadata\": {\n"
            << "    \"timestamp_utc\": ";
     write_json_string(output, metadata.timestamp_utc);
     output << ",\n    \"gpuforge_version\": ";
@@ -228,6 +228,14 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
             write_json_statistics(output, result.computation);
             output << ",\"end_to_end\":";
             write_json_statistics(output, result.end_to_end);
+            if (result.algorithm == Algorithm::opencl) {
+                output << ",\"opencl_host_to_device\":";
+                write_json_statistics(output, result.opencl_host_to_device);
+                output << ",\"opencl_kernel\":";
+                write_json_statistics(output, result.opencl_kernel);
+                output << ",\"opencl_device_to_host\":";
+                write_json_statistics(output, result.opencl_device_to_host);
+            }
             output << '}';
         } else {
             output << "null";
@@ -265,7 +273,8 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
            "absolute_tolerance,relative_tolerance,initialization_ms,"
            "computation_sample_count,computation_minimum_ms,computation_maximum_ms,"
            "computation_mean_ms,computation_median_ms,computation_standard_deviation_ms,"
-           "end_to_end_mean_ms,gflops,speedup,validation_status,dimensions_match,"
+           "end_to_end_mean_ms,opencl_host_to_device_mean_ms,opencl_kernel_mean_ms,"
+           "opencl_device_to_host_mean_ms,gflops,speedup,validation_status,dimensions_match,"
            "contains_non_finite,elements_compared,maximum_absolute_error,"
            "mean_absolute_error,mean_squared_error,root_mean_squared_error,"
            "maximum_relative_error,validation_message\n";
@@ -273,7 +282,7 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         const BenchmarkMetadata& metadata = report.metadata;
         const BenchmarkOptions& options = report.options;
         const ValidationResult& validation = result.validation;
-        output << "1,";
+        output << "2,";
         write_csv_field(output, metadata.timestamp_utc);
         output << ',';
         write_csv_field(output, metadata.gpuforge_version);
@@ -293,7 +302,8 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_field(output, metadata.compiler_version);
         output << ',';
         write_csv_field(output, metadata.build_configuration);
-        output << ",matmul,cpu,";
+        output << ",matmul,"
+               << (result.algorithm == Algorithm::opencl ? "opencl" : "cpu") << ',';
         write_csv_field(output, algorithm_name(result.algorithm));
         output << ',';
         write_csv_field(output, algorithm_execution_mode(result.algorithm));
@@ -312,10 +322,18 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
                    << result.computation.minimum << ',' << result.computation.maximum
                    << ',' << result.computation.mean << ',' << result.computation.median
                    << ',' << result.computation.standard_deviation << ','
-                   << result.end_to_end.mean << ',' << result.gflops << ',';
+                   << result.end_to_end.mean << ',';
+            if (result.algorithm == Algorithm::opencl) {
+                output << result.opencl_host_to_device.mean << ','
+                       << result.opencl_kernel.mean << ','
+                       << result.opencl_device_to_host.mean << ',';
+            } else {
+                output << ",,,";
+            }
+            output << result.gflops << ',';
             write_csv_optional_number(output, result.speedup_available, result.speedup);
         } else {
-            output << ",,,,,,,,";
+            output << ",,,,,,,,,,";
         }
         output << ',';
         write_csv_field(output, result.validation_performed
