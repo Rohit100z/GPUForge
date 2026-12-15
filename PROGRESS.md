@@ -100,6 +100,7 @@ feature/cpu-matmul
 - Added compiler-detected x64 SSE2 multiplication with a portable `i-k-j` fallback, runtime capability reporting, unaligned vector loads, and a scalar tail for non-multiple-of-four columns.
 - Verified OpenMP and SSE2 enabled: Debug 38/38 passed (1.22 seconds); Release 38/38 passed (1.76 seconds).
 - Verified OpenMP and SSE2 disabled: Debug 38/38 passed (1.94 seconds), including capability/fallback checks for both APIs.
+- Documented the CPU loop orders, tiling, row-level parallelism, optional backend fallbacks, and floating-point validation policy in the architecture guide.
 
 ## Pending tasks
 - Complete Phase 2 documentation and final cross-platform CI verification.
