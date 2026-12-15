@@ -4,7 +4,7 @@
 Phase 3 - Benchmarking and Validation
 
 ## Current task
-Implementing reusable benchmark and numerical validation engines.
+Building the Python visualizations, recording real CPU measurements, and completing Phase 3 documentation and verification.
 
 ## Current branch
 feature/benchmark-engine
@@ -109,9 +109,18 @@ feature/benchmark-engine
 - Fast-forwarded local develop from origin/develop, deleted the fully merged feature/cpu-matmul branch locally and remotely, and created feature/benchmark-engine.
 - Checked GitHub issue tracking: only the Phase 1 and Phase 2 issues exist; no Phase 3 issue was found. The available GitHub tools are read-only for issues, so issue creation is unavailable.
 - Pushed the completed Phase 2 branch; local `feature/cpu-matmul` is synchronized with origin and the worktree is clean.
+- Added a reusable CPU benchmark engine with deterministic seeded inputs, warmups, measured repetitions, steady-clock timing, end-to-end timing, statistics, GFLOPS, naive-relative speedup, and injectable computation timers for future device-event timing.
+- Added numerical validation for matrix shape, finite values, absolute/relative tolerances, maximum/mean absolute error, MSE, RMSE, and maximum relative error. Failed validation suppresses timing, throughput, and speedup results.
+- Added `info`, workload/backend listing, and configurable rectangular/square matrix benchmark CLI commands with clear unavailable OpenMP/SSE2 reporting.
+- Added versioned JSON/CSV result exports with timestamp, Git/compiler/build/OS/CPU metadata and validation results.
+- MSVC Debug suite passed 61/61 tests (0 failed, 0 skipped); optional OpenMP/SSE2-disabled Debug suite also passed 61/61 (0 failed, 0 skipped).
+- Parsed generated JSON with Python and verified CSV headers/data have matching field counts.
 
 ## Pending tasks
-- Complete Phase 3 benchmarking, numerical validation, CLI, export, visualization, measurement, testing, and documentation milestones.
+- Add Python visualization scripts and generate plots from committed benchmark data.
+- Run and save actual Release CPU benchmarks for the requested matrix-size, thread-count, and tile-size experiments.
+- Complete MSVC Debug/Release, optional-disabled, production-only, and hosted Windows/Linux CI verification.
+- Update README, architecture/benchmark documentation, and final progress with actual results and limitations.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -130,6 +139,10 @@ The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, optional
 OpenMP, and compiler-detected SSE2 variants support rectangular matrices and
 validate compatibility. Debug and Release suites each passed all 38 tests
 with both optional backends enabled.
+Phase 3 benchmark and validation APIs, CLI, and exports build with MSVC Debug.
+The expanded suite passes 61/61 tests with optional backends enabled and
+61/61 with OpenMP/SSE2 disabled; Release, production-only, and hosted CI checks
+remain pending.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -158,6 +171,8 @@ CTest results:
 - Production-only Release: configured and built with `BUILD_TESTING=OFF`; the executable printed `GPUForge 0.1.0`.
 - Hosted CI run 49592535107: Windows/MSVC Debug and Release, Ubuntu/GCC Debug and Release all passed.
 - Final hosted CI run 49593817948: all four matrix jobs passed on the completed Phase 2 branch.
+- Phase 3 current MSVC Debug: 61 passed, 0 failed, 0 skipped (3.58 seconds).
+- Phase 3 MSVC Debug with OpenMP and SSE2 disabled: 61 passed, 0 failed, 0 skipped (3.43 seconds).
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -166,7 +181,7 @@ CTest results:
 - Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
-- No OpenCL kernel execution, GPU workload, or benchmark has been implemented; these remain outside or after the current Phase 2 scope.
+- OpenCL kernel execution and GPU workloads are not implemented; GPU execution and event timing remain Phase 4 work.
 
 ## Important technical decisions
 - Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
@@ -185,6 +200,9 @@ CTest results:
 - Use CTest's --no-tests=error so a successful CI test step requires discovered tests.
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 - Enable OpenMP and SSE2 only when CMake detects support; both public APIs retain portable `i-k-j` fallbacks when their optional backend is disabled or unavailable.
+- Use deterministic seeded inputs and compare each implementation against the naive CPU reference before reporting performance metrics.
+- Use population standard deviation for benchmark timing samples; computation timing is separate from input initialization and end-to-end timing.
+- Represent missing hardware metadata as unavailable, and keep machine-specific benchmark exports and interpreter environments out of source.
 
 ## Next action
-Implement the Phase 3 benchmark and numerical validation core on feature/benchmark-engine. Do not merge or begin Phase 4.
+Implement Python visualizations and run measured Release experiments. Do not merge or begin Phase 4.

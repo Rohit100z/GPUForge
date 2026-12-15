@@ -19,7 +19,30 @@ if(CLI_SCENARIO STREQUAL "no_arguments")
     set(expected_stdout "GPUForge ${CLI_EXPECTED_VERSION}\nHigh-performance heterogeneous computing suite\n")
 elseif(CLI_SCENARIO STREQUAL "help")
     set(arguments "--help")
-    set(expected_stdout "Usage: gpuforge [OPTION]\n\nOptions:\n  -h, --help      Display this help message\n  -v, --version   Display the version\n")
+    string(CONCAT expected_stdout
+        "Usage: gpuforge [COMMAND] [OPTIONS]\n\n"
+        "Commands:\n"
+        "  info                         Show build and hardware information\n"
+        "  list-workloads               List available workloads\n"
+        "  list-backends                List available CPU backends\n"
+        "  benchmark --workload matmul  Benchmark matrix multiplication\n\n"
+        "Benchmark options:\n"
+        "  --backend cpu                Select the CPU backend\n"
+        "  --size N                     Benchmark an NxN square matrix\n"
+        "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n"
+        "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, all\n"
+        "  --warmups N                  Warmup iterations (default: 1)\n"
+        "  --repetitions N              Measured iterations (default: 3)\n"
+        "  --threads N                  Worker threads (default: 1)\n"
+        "  --tile-size N                Tile size (default: 32)\n"
+        "  --seed N                     Deterministic input seed\n"
+        "  --output PATH                Export report using the selected format\n"
+        "  --format json|csv|both       Report format (default: json)\n"
+        "  --abs-tolerance VALUE        Absolute validation tolerance\n"
+        "  --rel-tolerance VALUE        Relative validation tolerance\n\n"
+        "Options:\n"
+        "  -h, --help                   Display this help message\n"
+        "  -v, --version                Display the version\n")
 elseif(CLI_SCENARIO STREQUAL "version")
     set(arguments "--version")
     set(expected_stdout "GPUForge ${CLI_EXPECTED_VERSION}\n")
@@ -31,6 +54,24 @@ elseif(CLI_SCENARIO STREQUAL "extra_arguments")
     set(arguments --help extra)
     set(expected_exit 2)
     set(expected_stderr "Error: unexpected extra arguments.\nRun 'gpuforge --help' for usage.\n")
+elseif(CLI_SCENARIO STREQUAL "benchmark_smoke")
+    set(arguments benchmark --workload matmul --backend cpu --rows 3 --inner 5
+        --cols 7 --algorithm all --tile-size 4 --warmups 0 --repetitions 1
+        --threads 2 --seed 41)
+    set(expected_stdout "")
+elseif(CLI_SCENARIO STREQUAL "info")
+    set(arguments info)
+    set(expected_stdout "")
+elseif(CLI_SCENARIO STREQUAL "list_workloads")
+    set(arguments list-workloads)
+    set(expected_stdout "matmul  Dense float32 matrix multiplication\n")
+elseif(CLI_SCENARIO STREQUAL "list_backends")
+    set(arguments list-backends)
+    set(expected_stdout "")
+elseif(CLI_SCENARIO STREQUAL "benchmark_invalid")
+    set(arguments benchmark --repetitions 0)
+    set(expected_exit 2)
+    set(expected_stderr "Error: --repetitions must be a positive integer.\n")
 else()
     message(FATAL_ERROR "Unknown CLI_SCENARIO: ${CLI_SCENARIO}")
 endif()
@@ -53,7 +94,10 @@ if(NOT actual_exit EQUAL expected_exit)
         "expected ${expected_exit}, got ${actual_exit}")
 endif()
 
-if(NOT actual_stdout STREQUAL expected_stdout)
+if(NOT CLI_SCENARIO STREQUAL "benchmark_smoke" AND
+   NOT CLI_SCENARIO STREQUAL "info" AND
+   NOT CLI_SCENARIO STREQUAL "list_backends" AND
+   NOT actual_stdout STREQUAL expected_stdout)
     message(FATAL_ERROR
         "Stdout mismatch for ${CLI_SCENARIO}:\n"
         "Expected:\n${expected_stdout}\nActual:\n${actual_stdout}")
@@ -63,4 +107,43 @@ if(NOT actual_stderr STREQUAL expected_stderr)
     message(FATAL_ERROR
         "Stderr mismatch for ${CLI_SCENARIO}:\n"
         "Expected:\n${expected_stderr}\nActual:\n${actual_stderr}")
+endif()
+
+if(CLI_SCENARIO STREQUAL "info")
+    foreach(required_text IN ITEMS
+            "GPUForge ${CLI_EXPECTED_VERSION}"
+            "Operating system:"
+            "CPU:"
+            "Compiler:"
+            "Git commit:")
+        string(FIND "${actual_stdout}" "${required_text}" found_at)
+        if(found_at EQUAL -1)
+            message(FATAL_ERROR
+                "Info output did not contain '${required_text}':\n${actual_stdout}")
+        endif()
+    endforeach()
+elseif(CLI_SCENARIO STREQUAL "list_backends")
+    foreach(required_text IN ITEMS "cpu: available" "openmp:" "simd:")
+        string(FIND "${actual_stdout}" "${required_text}" found_at)
+        if(found_at EQUAL -1)
+            message(FATAL_ERROR
+                "Backend output did not contain '${required_text}':\n${actual_stdout}")
+        endif()
+    endforeach()
+elseif(CLI_SCENARIO STREQUAL "benchmark_smoke")
+    foreach(required_text IN ITEMS
+            "3x5 * 5x7"
+            "algorithm,status"
+            "naive,passed,"
+            "ikj,passed,"
+            "tiled,passed,"
+            "parallel,passed,"
+            "openmp,"
+            "simd,")
+        string(FIND "${actual_stdout}" "${required_text}" found_at)
+        if(found_at EQUAL -1)
+            message(FATAL_ERROR
+                "Benchmark smoke output did not contain '${required_text}':\n${actual_stdout}")
+        endif()
+    endforeach()
 endif()

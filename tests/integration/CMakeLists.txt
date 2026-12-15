@@ -42,3 +42,48 @@ add_test(
         "-DCLI_SCENARIO=extra_arguments"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
 )
+
+add_test(
+    NAME cli.benchmark_smoke
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=benchmark_smoke"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.info
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=info"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.list_workloads
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=list_workloads"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.list_backends
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=list_backends"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.benchmark_invalid
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=benchmark_invalid"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)

@@ -64,7 +64,7 @@ TEST(ApplicationTest, HelpArguments) {
 
         EXPECT_EQ(exit_code, 0);
         EXPECT_TRUE(streams.error.str().empty());
-        EXPECT_NE(streams.output.str().find("Usage: gpuforge [OPTION]"), std::string::npos);
+        EXPECT_NE(streams.output.str().find("Usage: gpuforge [COMMAND]"), std::string::npos);
     }
 }
 

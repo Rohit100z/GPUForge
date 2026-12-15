@@ -37,6 +37,11 @@ endif()
 
 add_library(gpuforge-core
     src/core/application.cpp
+    src/benchmark/benchmark.cpp
+    src/benchmark/metadata.cpp
+    src/benchmark/numerical_validation.cpp
+    src/benchmark/result_export.cpp
+    src/benchmark/statistics.cpp
     src/cpu/matrix.cpp
     src/cpu/matrix_multiplication.cpp
 )
@@ -65,6 +70,29 @@ target_compile_features(gpuforge-core PUBLIC cxx_std_17)
 target_compile_definitions(gpuforge-core
     PUBLIC
         GPUFORGE_VERSION="${PROJECT_VERSION}"
+)
+
+find_package(Git QUIET)
+set(GPUFORGE_GIT_COMMIT_HASH "unknown")
+if(Git_FOUND)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE GPUFORGE_GIT_COMMIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE GPUFORGE_GIT_RESULT
+    )
+    if(NOT GPUFORGE_GIT_RESULT EQUAL 0 OR GPUFORGE_GIT_COMMIT_HASH STREQUAL "")
+        set(GPUFORGE_GIT_COMMIT_HASH "unknown")
+    endif()
+endif()
+
+target_compile_definitions(gpuforge-core
+    PUBLIC
+        GPUFORGE_GIT_COMMIT_HASH="${GPUFORGE_GIT_COMMIT_HASH}"
+        GPUFORGE_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}"
+        GPUFORGE_COMPILER_VERSION="${CMAKE_CXX_COMPILER_VERSION}"
+        GPUFORGE_BUILD_CONFIGURATION="${CMAKE_BUILD_TYPE}"
 )
 
 if(MSVC)
