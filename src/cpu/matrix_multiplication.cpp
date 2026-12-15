@@ -6,6 +6,10 @@
 #include <thread>
 #include <vector>
 
+#if defined(GPUFORGE_HAS_SIMD)
+#include <emmintrin.h>
+#endif
+
 namespace gpuforge::cpu {
 namespace {
 
@@ -179,6 +183,59 @@ Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs) {
 
 bool openmp_available() noexcept {
 #if defined(GPUFORGE_HAS_OPENMP)
+    return true;
+#else
+    return false;
+#endif
+}
+
+Matrix multiply_simd(const Matrix& lhs, const Matrix& rhs) {
+    validate_compatible_dimensions(lhs, rhs);
+
+    Matrix result(lhs.rows(), rhs.cols());
+    const std::size_t inner_size = lhs.cols();
+    const std::size_t result_cols = rhs.cols();
+
+    if (inner_size == 0 || result.empty()) {
+        return result;
+    }
+
+    const float* lhs_data = lhs.data();
+    const float* rhs_data = rhs.data();
+    float* result_data = result.data();
+
+#if defined(GPUFORGE_HAS_SIMD)
+    const std::size_t vector_cols = result_cols - (result_cols % 4);
+    for (std::size_t row = 0; row < lhs.rows(); ++row) {
+        const std::size_t result_row_offset = row * result_cols;
+        for (std::size_t inner = 0; inner < inner_size; ++inner) {
+            const __m128 lhs_values = _mm_set1_ps(lhs_data[row * inner_size + inner]);
+            const std::size_t rhs_row_offset = inner * result_cols;
+            std::size_t col = 0;
+            for (; col < vector_cols; col += 4) {
+                const __m128 rhs_values = _mm_loadu_ps(rhs_data + rhs_row_offset + col);
+                const __m128 result_values =
+                    _mm_loadu_ps(result_data + result_row_offset + col);
+                const __m128 products = _mm_mul_ps(lhs_values, rhs_values);
+                _mm_storeu_ps(result_data + result_row_offset + col,
+                              _mm_add_ps(result_values, products));
+            }
+            for (; col < result_cols; ++col) {
+                result_data[result_row_offset + col] +=
+                    lhs_data[row * inner_size + inner] * rhs_data[rhs_row_offset + col];
+            }
+        }
+    }
+#else
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
+                      lhs.rows());
+#endif
+
+    return result;
+}
+
+bool simd_available() noexcept {
+#if defined(GPUFORGE_HAS_SIMD)
     return true;
 #else
     return false;

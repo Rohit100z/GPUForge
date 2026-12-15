@@ -2,8 +2,8 @@
 
 This guide covers the project as it exists today: a C++17 core library, a
 row-major matrix storage type, naive, cache-aware, tiled, and multithreaded
-matrix multiplication, an optional OpenMP backend, the CLI, and tests. SIMD,
-GPU workloads, and benchmark functionality are not implemented yet.
+matrix multiplication, optional OpenMP and SSE2 SIMD backends, the CLI, and
+tests. GPU workloads and benchmark functionality are not implemented yet.
 
 ## Prerequisites
 
@@ -93,7 +93,7 @@ ctest --preset release --output-on-failure --no-tests=error
 ```
 
 `--no-tests=error` makes CTest return a failure if it discovers no tests.
-The current suite contains 31 GoogleTest unit cases and five CLI integration
+The current suite contains 33 GoogleTest unit cases and five CLI integration
 cases.
 
 ## Machine-local CMake presets
@@ -209,12 +209,14 @@ used by the application and tests.
 
 The current executable is only a CLI foundation. The CPU library provides
 matrix storage, naive multiplication, cache-aware `i-k-j`, tiled,
-standard-thread, and optional OpenMP implementations. Set
-`GPUFORGE_ENABLE_OPENMP=OFF` to disable OpenMP; its public API uses a portable
-scalar fallback. SIMD, OpenCL device execution, GPU acceleration, benchmarking,
-result export, data analysis, and a web dashboard are unimplemented. These are
-planned in later phases of [ROADMAP.md](../ROADMAP.md); any future performance
-claims will require actual measurements and recorded environment details.
+standard-thread, optional OpenMP, and compiler-detected SSE2 SIMD
+implementations. Set `GPUFORGE_ENABLE_OPENMP=OFF` or
+`GPUFORGE_ENABLE_SIMD=OFF` to disable those backends; their public APIs use
+portable scalar fallbacks. OpenCL device execution, GPU acceleration,
+benchmarking, result export, data analysis, and a web dashboard are
+unimplemented. These are planned in later phases of [ROADMAP.md](../ROADMAP.md);
+any future performance claims will require actual measurements and recorded
+environment details.
 
 ## Related documentation
 

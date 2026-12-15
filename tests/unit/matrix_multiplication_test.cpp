@@ -13,9 +13,11 @@ using gpuforge::cpu::Matrix;
 using gpuforge::cpu::multiply_ikj;
 using gpuforge::cpu::multiply_naive;
 using gpuforge::cpu::multiply_openmp;
+using gpuforge::cpu::multiply_simd;
 using gpuforge::cpu::openmp_available;
 using gpuforge::cpu::multiply_parallel;
 using gpuforge::cpu::multiply_tiled;
+using gpuforge::cpu::simd_available;
 
 Matrix known_lhs() {
     Matrix lhs(2, 3);
@@ -155,6 +157,38 @@ TEST(MatrixMultiplicationTest, ReportsOpenMpCapabilityAccurately) {
 #endif
 }
 
+TEST(MatrixMultiplicationTest, SimdVariantMatchesKnownProductAndScalarTail) {
+    Matrix lhs(2, 3);
+    Matrix rhs(3, 5);
+    for (std::size_t row = 0; row < lhs.rows(); ++row) {
+        for (std::size_t col = 0; col < lhs.cols(); ++col) {
+            lhs(row, col) = static_cast<float>(static_cast<int>(row * 2 + col) - 1);
+        }
+    }
+    for (std::size_t row = 0; row < rhs.rows(); ++row) {
+        for (std::size_t col = 0; col < rhs.cols(); ++col) {
+            rhs(row, col) = static_cast<float>(static_cast<int>(row + col) - 2);
+        }
+    }
+
+    const Matrix reference = multiply_naive(lhs, rhs);
+    const Matrix simd = multiply_simd(lhs, rhs);
+
+    ASSERT_EQ(simd.rows(), reference.rows());
+    ASSERT_EQ(simd.cols(), reference.cols());
+    for (std::size_t index = 0; index < simd.size(); ++index) {
+        EXPECT_FLOAT_EQ(simd.data()[index], reference.data()[index]);
+    }
+}
+
+TEST(MatrixMultiplicationTest, ReportsSimdCapabilityAccurately) {
+#if defined(GPUFORGE_HAS_SIMD)
+    EXPECT_TRUE(simd_available());
+#else
+    EXPECT_FALSE(simd_available());
+#endif
+}
+
 TEST(MatrixMultiplicationTest, DeterministicRandomInputsMatchNaiveReference) {
     constexpr std::array<std::array<std::size_t, 3>, 6> dimensions{{
         {{5, 7, 3}},
@@ -185,6 +219,7 @@ TEST(MatrixMultiplicationTest, DeterministicRandomInputsMatchNaiveReference) {
         expect_approximately_equal(multiply_tiled(lhs, rhs, 3), reference, "tiled");
         expect_approximately_equal(multiply_parallel(lhs, rhs, 4), reference, "std::thread");
         expect_approximately_equal(multiply_openmp(lhs, rhs), reference, "OpenMP");
+        expect_approximately_equal(multiply_simd(lhs, rhs), reference, "SSE2");
     }
 }
 
@@ -204,6 +239,7 @@ TEST(MatrixMultiplicationTest, RejectsIncompatibleDimensions) {
     EXPECT_THROW(multiply_tiled(lhs, rhs, 2), std::invalid_argument);
     EXPECT_THROW(multiply_parallel(lhs, rhs, 2), std::invalid_argument);
     EXPECT_THROW(multiply_openmp(lhs, rhs), std::invalid_argument);
+    EXPECT_THROW(multiply_simd(lhs, rhs), std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, HandlesZeroInnerDimension) {

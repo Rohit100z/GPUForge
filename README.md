@@ -15,11 +15,12 @@ storage and multiplication variants.
 - A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
   storage and checked element access.
 - Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
-  multiplication variants, with an optional OpenMP backend when available.
+  multiplication variants, with optional OpenMP and SSE2 SIMD backends when
+  supported.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.
-- 31 GoogleTest unit cases and five executable-level CTest integration cases.
+- 33 GoogleTest unit cases and five executable-level CTest integration cases.
 - A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
   Debug and Release.
 
@@ -66,10 +67,10 @@ arguments return `2`.
 ## Scope and roadmap
 
 Naive, cache-aware, tiled, and multithreaded CPU matrix multiplication are
-implemented. OpenMP is detected and enabled when supported; its API retains a
-portable scalar fallback. SIMD, OpenCL kernel execution, GPU acceleration,
-benchmarking, result export, and frontend functionality are not implemented,
-and no performance results are claimed.
+implemented. OpenMP and SSE2 are detected and enabled when supported; both
+APIs retain portable scalar fallbacks. OpenCL kernel execution, GPU
+acceleration, benchmarking, result export, and frontend functionality are not
+implemented, and no performance results are claimed.
 See the [roadmap](ROADMAP.md) for the full sequence.
 
 ## Project documentation

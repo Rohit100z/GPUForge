@@ -25,11 +25,13 @@ CLI or future UI
 The `gpuforge-core` library contains the CLI foundation and
 `gpuforge::cpu::Matrix`, a C++17 row-major matrix backed by one contiguous
 `std::vector<float>`. The matrix currently provides storage and checked element
-access, plus naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, and
-optional OpenMP matrix multiplication variants. Tiling accepts arbitrary
-positive sizes, including partial edge tiles. The multithreaded implementations
-partition output rows so workers write disjoint memory. OpenMP is detected by
-CMake and can be disabled with `GPUFORGE_ENABLE_OPENMP=OFF`; its API falls back
-to the scalar `i-k-j` implementation when unavailable. Zero dimensions are
-valid and produce an empty matrix; SIMD and GPU backend execution are not yet
+access, plus naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread,
+optional OpenMP, and compiler-detected SSE2 SIMD matrix multiplication
+variants. Tiling accepts arbitrary positive sizes, including partial edge
+tiles. The multithreaded implementations partition output rows so workers
+write disjoint memory. OpenMP and SSE2 are detected by CMake and can be
+disabled with `GPUFORGE_ENABLE_OPENMP=OFF` or `GPUFORGE_ENABLE_SIMD=OFF`;
+their APIs fall back to the scalar `i-k-j` implementation when unavailable.
+SIMD handles full four-float vectors and a scalar tail. Zero dimensions are
+valid and produce an empty matrix; GPU backend execution is not yet
 implemented.

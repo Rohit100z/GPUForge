@@ -4,7 +4,7 @@
 Phase 2 - CPU Computation Engine
 
 ## Current task
-Adding portable SIMD support.
+Completing documentation and cross-platform Phase 2 verification.
 
 ## Current branch
 feature/cpu-matmul
@@ -97,9 +97,11 @@ feature/cpu-matmul
 - Verified OpenMP-enabled MSVC Debug 35/35 passed (1.99 seconds) and Release 35/35 passed (1.57 seconds); disabling OpenMP also passed Debug 35/35 (1.76 seconds).
 - Added deterministic seeded rectangular/square randomized comparisons against the naive reference using absolute-plus-relative floating-point tolerances, including all zero-dimension shapes.
 - Verified OpenMP implementation with the expanded suite: Debug 36/36 passed (2.01 seconds); Release 36/36 passed (1.68 seconds); OpenMP-disabled Debug fallback 36/36 passed (1.83 seconds).
+- Added compiler-detected x64 SSE2 multiplication with a portable `i-k-j` fallback, runtime capability reporting, unaligned vector loads, and a scalar tail for non-multiple-of-four columns.
+- Verified OpenMP and SSE2 enabled: Debug 38/38 passed (1.22 seconds); Release 38/38 passed (1.76 seconds).
+- Verified OpenMP and SSE2 disabled: Debug 38/38 passed (1.94 seconds), including capability/fallback checks for both APIs.
 
 ## Pending tasks
-- Implement compiler-detected portable SIMD multiplication and test its scalar fallback.
 - Complete Phase 2 documentation and final cross-platform CI verification.
 - Commit each verified implementation atomically and push feature/cpu-matmul after Phase 2 completion.
 - Benchmark infrastructure and OpenCL remain outside Phase 2.
@@ -117,9 +119,10 @@ Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is active on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built the Matrix implementation in Debug and Release.
-The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, and optional
-OpenMP variants support rectangular matrices and validate compatibility.
-Debug and Release suites each passed all 36 tests with OpenMP enabled.
+The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, optional
+OpenMP, and compiler-detected SSE2 variants support rectangular matrices and
+validate compatibility. Debug and Release suites each passed all 38 tests
+with both optional backends enabled.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -143,8 +146,8 @@ CTest results:
 - Cache-aware multiplication: Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
 - Tiled multiplication: Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
 - Multithreaded multiplication: Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
-- OpenMP enabled: Debug 36/36 passed (2.01 seconds); Release 36/36 passed (1.68 seconds).
-- OpenMP disabled: Debug 36/36 passed (1.83 seconds), including capability/fallback verification.
+- OpenMP and SSE2 enabled: final Debug 38/38 passed (1.22 seconds); final Release 38/38 passed (1.76 seconds).
+- OpenMP and SSE2 disabled: final Debug 38/38 passed (1.94 seconds), including capability/fallback verification.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -171,6 +174,7 @@ CTest results:
 - Pin CI actions to immutable commit SHAs and grant only contents: read permissions.
 - Use CTest's --no-tests=error so a successful CI test step requires discovered tests.
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
+- Enable OpenMP and SSE2 only when CMake detects support; both public APIs retain portable `i-k-j` fallbacks when their optional backend is disabled or unavailable.
 
 ## Next action
 Finish reviewing the complete CPU implementation and documentation, commit remaining verified work, run final Debug/Release and BUILD_TESTING=OFF checks, push feature/cpu-matmul, and verify hosted CI. Do not merge the pull request or begin Phase 3.
