@@ -1,13 +1,13 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 0 - Environment and Git Foundation
+Phase 1 - Project Foundation
 
 ## Current task
-Complete persistent Phase 0 files and verify the specification.
+Create the minimal CMake-based C++ foundation on feature/project-foundation.
 
 ## Current branch
-main (repository initialized; no commit exists yet)
+feature/project-foundation
 
 ## Completed tasks
 - Inspected the workspace and development environment.
@@ -27,25 +27,28 @@ main (repository initialized; no commit exists yet)
 - Verified CMake plus Ninja C++17 compilation and execution using MSVC 19.29.30159.
 - Verified Windows SDK 10.0.19041.0 resource and manifest tools.
 - Added repository-wide Git line-ending rules in .gitattributes.
+- Verified GitHub issue tracking: issue #1 is open for Phase 1.
+- Phase 0 completion criteria verified, including initial commit, branches, remote tracking, specification, roadmap and tools.
+- Started Phase 1 using feature/project-foundation.
 
 ## Pending tasks
-- Verify PROJECT_SPEC.md sections and roadmap phases.
-- Establish the develop branch.
-- Configure GitHub remote when a repository URL is available.
-- Create the first meaningful commit.
-- Create the initial GitHub issue and feature branch.
+- Configure GoogleTest and CTest.
+- Add an initial smoke test.
+- Configure basic GitHub Actions CI.
+- Implement the CPU-only CLI foundation.
 
 ## Build status
-Verified: a minimal C++17 program compiled and ran with MSVC 19.29.30159.0 through both direct `cl.exe` and CMake/Ninja. No GPUForge application code exists yet.
+Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
+Phase 1 foundation verified: CMake configured and built the `msvc-x64-debug` preset with MSVC/Ninja. The `gpuforge.exe` executable ran successfully and printed `GPUForge 0.1.0`.
 
 ## Test status
-Not applicable: application code and tests have not been created.
+No automated tests have been added yet. A direct executable startup check passed for the minimal foundation.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- No GitHub remote has been configured.
+- Automated tests and CI have not been added yet.
 
 ## Important technical decisions
 - Use a separate Git repository inside C:\Users\heran\Downloads\project instead of modifying the user's home-directory repository.
@@ -55,4 +58,4 @@ Not applicable: application code and tests have not been created.
 - Use CMake, Ninja, and Windows SDK 10.0.19041.0 for the initial native toolchain.
 
 ## Next action
-Verify the persistent files, then guide the user through establishing main/develop and the initial commit.
+Review and commit the minimal CMake foundation after user confirmation. Do not start the next Phase 1 task yet.
