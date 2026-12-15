@@ -1,10 +1,9 @@
 # Building GPUForge
 
 This guide covers the project as it exists today: a C++17 core library, a
-row-major matrix storage type, naive, cache-aware, and tiled matrix
-multiplication, a multithreaded variant, the CLI, and unit/integration tests.
-OpenMP/SIMD algorithms, GPU workloads, and benchmark functionality are not
-implemented yet.
+row-major matrix storage type, naive, cache-aware, tiled, and multithreaded
+matrix multiplication, an optional OpenMP backend, the CLI, and tests. SIMD,
+GPU workloads, and benchmark functionality are not implemented yet.
 
 ## Prerequisites
 
@@ -94,7 +93,8 @@ ctest --preset release --output-on-failure --no-tests=error
 ```
 
 `--no-tests=error` makes CTest return a failure if it discovers no tests.
-The current suite contains six core unit cases and five CLI integration cases.
+The current suite contains 31 GoogleTest unit cases and five CLI integration
+cases.
 
 ## Machine-local CMake presets
 
@@ -207,12 +207,12 @@ used by the application and tests.
 
 ## Current limitations
 
-The current executable is only a CLI foundation. The CPU library currently
-provides matrix storage, naive multiplication, cache-aware `i-k-j`, tiled
-multiplication, and a standard-thread implementation. OpenMP, SIMD, and other
-CPU workloads are not implemented yet. OpenCL device execution, GPU
-acceleration, benchmarking, result
-export, data analysis, and a web dashboard are also unimplemented. These are
+The current executable is only a CLI foundation. The CPU library provides
+matrix storage, naive multiplication, cache-aware `i-k-j`, tiled,
+standard-thread, and optional OpenMP implementations. Set
+`GPUFORGE_ENABLE_OPENMP=OFF` to disable OpenMP; its public API uses a portable
+scalar fallback. SIMD, OpenCL device execution, GPU acceleration, benchmarking,
+result export, data analysis, and a web dashboard are unimplemented. These are
 planned in later phases of [ROADMAP.md](../ROADMAP.md); any future performance
 claims will require actual measurements and recorded environment details.
 

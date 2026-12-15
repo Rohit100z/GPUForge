@@ -4,7 +4,7 @@
 Phase 2 - CPU Computation Engine
 
 ## Current task
-Adding optional OpenMP support.
+Adding portable SIMD support.
 
 ## Current branch
 feature/cpu-matmul
@@ -93,11 +93,14 @@ feature/cpu-matmul
 - Added `std::thread` multiplication, balanced row partitioning, worker-count validation/capping, and exception-safe joining if thread creation fails.
 - Linked the portable CMake Threads target and tested uneven work distribution and worker capping.
 - Verified multithreaded multiplication and regressions: MSVC Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
+- Added optional OpenMP detection, a row-parallel OpenMP implementation, a public capability query, and a portable `i-k-j` fallback when OpenMP is disabled or unavailable.
+- Verified OpenMP-enabled MSVC Debug 35/35 passed (1.99 seconds) and Release 35/35 passed (1.57 seconds); disabling OpenMP also passed Debug 35/35 (1.76 seconds).
+- Added deterministic seeded rectangular/square randomized comparisons against the naive reference using absolute-plus-relative floating-point tolerances, including all zero-dimension shapes.
+- Verified OpenMP implementation with the expanded suite: Debug 36/36 passed (2.01 seconds); Release 36/36 passed (1.68 seconds); OpenMP-disabled Debug fallback 36/36 passed (1.83 seconds).
 
 ## Pending tasks
-- Implement cache-aware, tiled, multithreaded, OpenMP, and SIMD multiplication with correctness tests.
-- Expand deterministic randomized and edge-case correctness validation across all algorithms.
-- Complete Phase 2 implementation documentation and cross-platform CI verification.
+- Implement compiler-detected portable SIMD multiplication and test its scalar fallback.
+- Complete Phase 2 documentation and final cross-platform CI verification.
 - Commit each verified implementation atomically and push feature/cpu-matmul after Phase 2 completion.
 - Benchmark infrastructure and OpenCL remain outside Phase 2.
 
@@ -114,7 +117,9 @@ Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is active on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built the Matrix implementation in Debug and Release.
-The naive `i-j-k`, cache-aware `i-k-j`, tiled, and standard-thread variants support rectangular matrices and validate compatibility. Debug and Release suites each passed all 33 tests.
+The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, and optional
+OpenMP variants support rectangular matrices and validate compatibility.
+Debug and Release suites each passed all 36 tests with OpenMP enabled.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -138,6 +143,8 @@ CTest results:
 - Cache-aware multiplication: Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
 - Tiled multiplication: Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
 - Multithreaded multiplication: Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
+- OpenMP enabled: Debug 36/36 passed (2.01 seconds); Release 36/36 passed (1.68 seconds).
+- OpenMP disabled: Debug 36/36 passed (1.83 seconds), including capability/fallback verification.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -146,7 +153,7 @@ CTest results:
 - Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
-- No matrix multiplication or other computation has been implemented yet.
+- No OpenCL kernel execution, GPU workload, or benchmark has been implemented; these remain outside or after the current Phase 2 scope.
 
 ## Important technical decisions
 - Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
@@ -166,4 +173,4 @@ CTest results:
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Proceed with optional OpenMP and SIMD implementations, then broaden correctness coverage. No Phase 3 work or pull-request merge is authorized.
+Finish reviewing the complete CPU implementation and documentation, commit remaining verified work, run final Debug/Release and BUILD_TESTING=OFF checks, push feature/cpu-matmul, and verify hosted CI. Do not merge the pull request or begin Phase 3.

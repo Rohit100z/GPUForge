@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cmath>
+#include <random>
 #include <stdexcept>
 
 namespace {
@@ -9,6 +12,8 @@ namespace {
 using gpuforge::cpu::Matrix;
 using gpuforge::cpu::multiply_ikj;
 using gpuforge::cpu::multiply_naive;
+using gpuforge::cpu::multiply_openmp;
+using gpuforge::cpu::openmp_available;
 using gpuforge::cpu::multiply_parallel;
 using gpuforge::cpu::multiply_tiled;
 
@@ -40,6 +45,19 @@ void expect_known_product(const Matrix& result) {
     EXPECT_FLOAT_EQ(result(0, 1), 3.0F);
     EXPECT_FLOAT_EQ(result(1, 0), -1.0F);
     EXPECT_FLOAT_EQ(result(1, 1), -1.0F);
+}
+
+void expect_approximately_equal(const Matrix& actual, const Matrix& reference,
+                                const char* algorithm) {
+    ASSERT_EQ(actual.rows(), reference.rows());
+    ASSERT_EQ(actual.cols(), reference.cols());
+    for (std::size_t index = 0; index < actual.size(); ++index) {
+        const float difference = std::fabs(actual.data()[index] - reference.data()[index]);
+        const float tolerance =
+            1.0e-4F + 1.0e-4F * std::fabs(reference.data()[index]);
+        EXPECT_LE(difference, tolerance)
+            << algorithm << " differs at linear index " << index;
+    }
 }
 
 TEST(MatrixMultiplicationTest, ComputesKnownRectangularProduct) {
@@ -122,6 +140,54 @@ TEST(MatrixMultiplicationTest, CapsParallelWorkersAtOutputRows) {
     expect_known_product(multiply_parallel(lhs, rhs, 20));
 }
 
+TEST(MatrixMultiplicationTest, OpenMpVariantMatchesKnownProduct) {
+    const Matrix lhs = known_lhs();
+    const Matrix rhs = known_rhs();
+
+    expect_known_product(multiply_openmp(lhs, rhs));
+}
+
+TEST(MatrixMultiplicationTest, ReportsOpenMpCapabilityAccurately) {
+#if defined(GPUFORGE_HAS_OPENMP)
+    EXPECT_TRUE(openmp_available());
+#else
+    EXPECT_FALSE(openmp_available());
+#endif
+}
+
+TEST(MatrixMultiplicationTest, DeterministicRandomInputsMatchNaiveReference) {
+    constexpr std::array<std::array<std::size_t, 3>, 6> dimensions{{
+        {{5, 7, 3}},
+        {{4, 4, 4}},
+        {{7, 3, 5}},
+        {{0, 3, 2}},
+        {{3, 0, 4}},
+        {{3, 4, 0}},
+    }};
+    std::mt19937 generator(0x475055U);
+    std::uniform_real_distribution<float> values(-2.0F, 2.0F);
+
+    for (const auto& shape : dimensions) {
+        const std::size_t rows = shape[0];
+        const std::size_t inner_size = shape[1];
+        const std::size_t cols = shape[2];
+        Matrix lhs(rows, inner_size);
+        Matrix rhs(inner_size, cols);
+        for (std::size_t index = 0; index < lhs.size(); ++index) {
+            lhs.data()[index] = values(generator);
+        }
+        for (std::size_t index = 0; index < rhs.size(); ++index) {
+            rhs.data()[index] = values(generator);
+        }
+
+        const Matrix reference = multiply_naive(lhs, rhs);
+        expect_approximately_equal(multiply_ikj(lhs, rhs), reference, "i-k-j");
+        expect_approximately_equal(multiply_tiled(lhs, rhs, 3), reference, "tiled");
+        expect_approximately_equal(multiply_parallel(lhs, rhs, 4), reference, "std::thread");
+        expect_approximately_equal(multiply_openmp(lhs, rhs), reference, "OpenMP");
+    }
+}
+
 TEST(MatrixMultiplicationTest, RejectsZeroThreadCount) {
     const Matrix lhs(2, 2);
     const Matrix rhs(2, 2);
@@ -134,6 +200,10 @@ TEST(MatrixMultiplicationTest, RejectsIncompatibleDimensions) {
     const Matrix rhs(2, 4);
 
     EXPECT_THROW(multiply_naive(lhs, rhs), std::invalid_argument);
+    EXPECT_THROW(multiply_ikj(lhs, rhs), std::invalid_argument);
+    EXPECT_THROW(multiply_tiled(lhs, rhs, 2), std::invalid_argument);
+    EXPECT_THROW(multiply_parallel(lhs, rhs, 2), std::invalid_argument);
+    EXPECT_THROW(multiply_openmp(lhs, rhs), std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, HandlesZeroInnerDimension) {

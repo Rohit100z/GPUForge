@@ -12,7 +12,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(GPUFORGE_ENABLE_OPENMP "Enable the OpenMP matrix multiplication backend when available" ON)
+
 find_package(Threads REQUIRED)
+if(GPUFORGE_ENABLE_OPENMP)
+    find_package(OpenMP QUIET COMPONENTS CXX)
+endif()
 
 add_library(gpuforge-core
     src/core/application.cpp
@@ -26,6 +31,13 @@ target_include_directories(gpuforge-core
 )
 
 target_link_libraries(gpuforge-core PUBLIC Threads::Threads)
+if(GPUFORGE_ENABLE_OPENMP AND OpenMP_CXX_FOUND)
+    target_link_libraries(gpuforge-core PUBLIC OpenMP::OpenMP_CXX)
+    target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_HAS_OPENMP=1)
+    message(STATUS "GPUForge OpenMP backend enabled")
+else()
+    message(STATUS "GPUForge OpenMP backend unavailable; using the portable fallback")
+endif()
 
 target_compile_features(gpuforge-core PUBLIC cxx_std_17)
 target_compile_definitions(gpuforge-core

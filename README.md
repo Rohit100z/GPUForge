@@ -1,12 +1,12 @@
 # GPUForge
 
-[![CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml/badge.svg?branch=feature%2Fproject-foundation)](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
+[![CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
 
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
 compare CPU and GPU implementations of computational workloads; the current
-implementation includes the native project foundation, CLI, and base CPU
-matrix storage.
+implementation includes the native project foundation, CLI, and CPU matrix
+storage and multiplication variants.
 
 ## Current implementation
 
@@ -15,11 +15,11 @@ matrix storage.
 - A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
   storage and checked element access.
 - Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
-  multiplication variants.
+  multiplication variants, with an optional OpenMP backend when available.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.
-- Six GoogleTest unit cases and five executable-level CTest integration cases.
+- 31 GoogleTest unit cases and five executable-level CTest integration cases.
 - A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
   Debug and Release.
 
@@ -35,6 +35,7 @@ needs follow-up.
 .github/workflows/ci.yml       Cross-platform build and test workflow
 docs/                          Architecture, build, and Git workflow guides
 include/gpuforge/core/          Public core headers
+include/gpuforge/cpu/           CPU matrix and multiplication APIs
 scripts/                        Local Windows MSVC environment helper
 src/core/                       Core application implementation
 src/main.cpp                    Minimal executable entry point
@@ -65,9 +66,10 @@ arguments return `2`.
 ## Scope and roadmap
 
 Naive, cache-aware, tiled, and multithreaded CPU matrix multiplication are
-implemented; OpenMP and SIMD variants are still planned for Phase 2. OpenCL
-kernel execution, GPU acceleration, benchmarking, result export, and frontend
-functionality are not implemented, and no performance results are claimed.
+implemented. OpenMP is detected and enabled when supported; its API retains a
+portable scalar fallback. SIMD, OpenCL kernel execution, GPU acceleration,
+benchmarking, result export, and frontend functionality are not implemented,
+and no performance results are claimed.
 See the [roadmap](ROADMAP.md) for the full sequence.
 
 ## Project documentation

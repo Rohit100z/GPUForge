@@ -1,6 +1,7 @@
 #include "gpuforge/cpu/matrix_multiplication.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -144,6 +145,44 @@ Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t threa
 
     joiner.join_all();
     return result;
+}
+
+Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs) {
+    validate_compatible_dimensions(lhs, rhs);
+
+    Matrix result(lhs.rows(), rhs.cols());
+    const std::size_t inner_size = lhs.cols();
+    const std::size_t result_cols = rhs.cols();
+
+    if (inner_size == 0 || result.empty()) {
+        return result;
+    }
+
+    const float* lhs_data = lhs.data();
+    const float* rhs_data = rhs.data();
+    float* result_data = result.data();
+
+#if defined(GPUFORGE_HAS_OPENMP)
+#pragma omp parallel for schedule(static)
+    for (std::int64_t row = 0; row < static_cast<std::int64_t>(lhs.rows()); ++row) {
+        const std::size_t row_index = static_cast<std::size_t>(row);
+        multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols,
+                          row_index, row_index + 1);
+    }
+#else
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
+                      lhs.rows());
+#endif
+
+    return result;
+}
+
+bool openmp_available() noexcept {
+#if defined(GPUFORGE_HAS_OPENMP)
+    return true;
+#else
+    return false;
+#endif
 }
 
 Matrix multiply_tiled(const Matrix& lhs, const Matrix& rhs, std::size_t tile_size) {
