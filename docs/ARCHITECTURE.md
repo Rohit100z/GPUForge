@@ -25,6 +25,6 @@ CLI or future UI
 The `gpuforge-core` library contains the CLI foundation and
 `gpuforge::cpu::Matrix`, a C++17 row-major matrix backed by one contiguous
 `std::vector<float>`. The matrix currently provides storage and checked element
-access, plus a naive `i-j-k` matrix multiplication reference. Zero dimensions
-are valid and produce an empty matrix; optimized computation and backend
-execution are not yet implemented.
+access, plus naive `i-j-k` and cache-aware `i-k-j` matrix multiplication
+variants. Zero dimensions are valid and produce an empty matrix; tiled and
+parallel computation and backend execution are not yet implemented.
