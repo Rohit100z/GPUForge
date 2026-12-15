@@ -292,7 +292,7 @@ struct OpenCLRuntime {
     bool initialize() {
 #if !defined(GPUFORGE_ENABLE_OPENCL) || GPUFORGE_ENABLE_OPENCL == 0
         return false;
-#endif
+#else
         void* handle = load_library();
         if (handle == nullptr) {
             return false;
@@ -411,6 +411,7 @@ struct OpenCLRuntime {
         }
         queue.release = release_command_queue;
         return true;
+#endif
     }
 
     OpenCLDeviceInfo info() const {
@@ -625,12 +626,20 @@ OpenCLVectorAddResult OpenCLBackend::vector_add(
     write_rhs.release = backend.release_event;
 
     EventHandle kernel_event;
+    const auto kernel_clock_start = std::chrono::steady_clock::now();
     if (backend.enqueue_kernel(backend.queue.handle, kernel.handle, 1, nullptr,
                                &global_size, nullptr, 0, nullptr,
                                &kernel_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL vector-add kernel");
     }
     kernel_event.release = backend.release_event;
+    if (backend.finish(backend.queue.handle) != CL_SUCCESS_VALUE) {
+        throw std::runtime_error("Unable to synchronize OpenCL vector-add kernel");
+    }
+    const auto kernel_clock_finish = std::chrono::steady_clock::now();
+    const double kernel_clock_ms =
+        std::chrono::duration<double, std::milli>(
+            kernel_clock_finish - kernel_clock_start).count();
 
     std::vector<float> output(lhs.size(), 0.0F);
     EventHandle read_event;
@@ -646,7 +655,7 @@ OpenCLVectorAddResult OpenCLBackend::vector_add(
                        backend.event_ms(write_rhs.handle);
     OpenCLTiming timing;
     timing.host_to_device_ms = h2d;
-    timing.kernel_ms = backend.event_ms(kernel_event.handle);
+    timing.kernel_ms = kernel_clock_ms;
     timing.device_to_host_ms = backend.event_ms(read_event.handle);
     const auto clock_finish = std::chrono::steady_clock::now();
     timing.end_to_end_ms =
@@ -782,12 +791,20 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
 
     size_t global_size[2] = {lhs.rows(), rhs.cols()};
     EventHandle kernel_event;
+    const auto kernel_clock_start = std::chrono::steady_clock::now();
     if (backend.enqueue_kernel(backend.queue.handle, kernel.handle, 2, nullptr,
                                global_size, nullptr, 0, nullptr,
                                &kernel_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL matrix kernel");
     }
     kernel_event.release = backend.release_event;
+    if (backend.finish(backend.queue.handle) != CL_SUCCESS_VALUE) {
+        throw std::runtime_error("Unable to synchronize OpenCL matrix kernel");
+    }
+    const auto kernel_clock_finish = std::chrono::steady_clock::now();
+    const double kernel_clock_ms =
+        std::chrono::duration<double, std::milli>(
+            kernel_clock_finish - kernel_clock_start).count();
 
     cpu::Matrix output(lhs.rows(), rhs.cols());
     EventHandle read_event;
@@ -802,7 +819,7 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
     OpenCLTiming timing;
     timing.host_to_device_ms =
         backend.event_ms(write_lhs.handle) + backend.event_ms(write_rhs.handle);
-    timing.kernel_ms = backend.event_ms(kernel_event.handle);
+    timing.kernel_ms = kernel_clock_ms;
     timing.device_to_host_ms = backend.event_ms(read_event.handle);
     const auto clock_finish = std::chrono::steady_clock::now();
     timing.end_to_end_ms =
