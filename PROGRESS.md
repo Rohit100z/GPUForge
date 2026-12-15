@@ -4,7 +4,7 @@
 Phase 1 - Project Foundation
 
 ## Current task
-Configure GitHub Actions CI for the four supported host/compiler/build configurations.
+Phase 1 project documentation is complete and awaiting user review.
 
 ## Current branch
 feature/project-foundation
@@ -64,9 +64,18 @@ feature/project-foundation
 - Added post-configure checks for both C and C++ compiler identities and versions.
 - Configured a fresh local build/ci-local-msvc-cc directory with CC/CXX set to cl.exe; CMake detected MSVC 19.29.30159.0 for both C and C++.
 - Validated the Windows MSVC and Linux GCC compiler-identity check scripts against local CMake compiler metadata.
+- Verified commit 2914274 (ci: add cross-platform build and test matrix) is synchronized on feature/project-foundation.
+- Verified GitHub Actions run 49573010406 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs.
+- Inspected the hosted-run annotation: Windows jobs warn that ilammy/msvc-dev-cmd v1.13.0 targets deprecated Node.js 20 and is being forced to Node.js 24; follow-up is still needed.
+- Observed a non-failing CMake CMP0135 FetchContent extraction-timestamp developer warning in Linux configure logs.
+- Updated README.md and added docs/BUILDING.md with current features, platform setup, verified preset commands, CLI behavior, limitations, and project-documentation links.
+- Re-ran the documented local MSVC Debug and Release commands: all 11 tests passed in each configuration (0.55 and 1.09 seconds).
+- Verified the documented MSVC Release production configuration with BUILD_TESTING=OFF; the build completed and `gpuforge --version` printed `GPUForge 0.1.0`.
 
 ## Pending tasks
-- Run the workflow on GitHub after the user reviews and pushes the CI commit.
+- Review the Phase 1 documentation changes.
+- Investigate the hosted MSVC action Node.js deprecation annotation; it did not fail the CI run.
+- Consider addressing the non-blocking CMake CMP0135 FetchContent warning in a separate focused change.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -77,7 +86,9 @@ The production-only Release build succeeded with BUILD_TESTING=OFF and ran `gpuf
 After preset and test-maintenance improvements, local MSVC Debug and Release rebuilds succeeded and all 11 tests passed in each configuration.
 The production-only target list contains only `gpuforge` and `gpuforge-core`; `gpuforge --version` runs successfully.
 Commit 3ea139e is the synchronized automated-testing milestone. User-verified results were Debug 11/11 passed (0.64 seconds) and Release 11/11 passed (0.44 seconds).
-The GitHub Actions workflow is locally syntax/structure validated. GitHub-hosted execution has not yet occurred.
+Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 passed Windows/MSVC Debug, Windows/MSVC Release, Ubuntu/GCC Debug, and Ubuntu/GCC Release.
+The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
+The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -92,16 +103,20 @@ CTest results:
 - Release: 11 passed, 0 failed, 0 skipped, 0.44 seconds (user-verified on commit 3ea139e)
 - Breakdown: 6 GoogleTest unit tests plus 5 executable-level CTest integration tests
 - Missing-executable simulation: test script reports a process-launch error and exits 1.
+- Hosted CI run 49573010406: all four matrix jobs passed; each job builds and runs CTest with zero-tests treated as an error.
+- Current local MSVC verification: Debug 11/11 passed (0.55 seconds); Release 11/11 passed (1.09 seconds).
+- Current local production verification: Release configured and built with BUILD_TESTING=OFF; `gpuforge --version` printed `GPUForge 0.1.0`.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- CI has only been validated locally; the four hosted runner jobs have not been executed.
+- Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
+- Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 
 ## Important technical decisions
-- Use a separate Git repository inside C:\Users\heran\Downloads\project instead of modifying the user's home-directory repository.
+- Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
 - Keep OpenCL optional so CPU-only builds remain possible.
 - Use the master specification and roadmap as persistent project instructions.
 - Use the complete Visual Studio 2019 MSVC toolchain as the primary verified Windows compiler.
@@ -118,4 +133,4 @@ CTest results:
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Review .github/workflows/ci.yml and PROGRESS.md, then confirm before staging or committing. GitHub-hosted execution should be verified after the user chooses to commit and push. No Phase 2, GPU-dependent CI tests, release automation, deployment, workloads, OpenCL, benchmarks or frontend work has started.
+Review README.md, docs/BUILDING.md, and PROGRESS.md. Suggested atomic commit: `docs: document project setup and build workflow`. Do not commit or push without user approval. Phase 2, workloads, OpenCL, benchmarks, frontend, release automation, and deployment have not started.
