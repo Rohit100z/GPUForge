@@ -20,6 +20,10 @@ target_include_directories(gpuforge-core
 )
 
 target_compile_features(gpuforge-core PUBLIC cxx_std_17)
+target_compile_definitions(gpuforge-core
+    PUBLIC
+        GPUFORGE_VERSION="${PROJECT_VERSION}"
+)
 
 if(MSVC)
     target_compile_options(gpuforge-core PRIVATE /W4 /permissive-)

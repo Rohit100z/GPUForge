@@ -3,8 +3,13 @@
 namespace gpuforge::core {
 
 constexpr const char* project_name = "GPUForge";
-constexpr const char* project_version = "0.1.0";
 
-int run_application();
+#ifndef GPUFORGE_VERSION
+#error "GPUFORGE_VERSION must be provided by CMake"
+#endif
+
+constexpr const char* project_version = GPUFORGE_VERSION;
+
+int run_application(int argc, char* argv[]);
 
 } // namespace gpuforge::core
