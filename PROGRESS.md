@@ -101,6 +101,8 @@ feature/cpu-matmul
 - Verified OpenMP and SSE2 enabled: Debug 38/38 passed (1.22 seconds); Release 38/38 passed (1.76 seconds).
 - Verified OpenMP and SSE2 disabled: Debug 38/38 passed (1.94 seconds), including capability/fallback checks for both APIs.
 - Documented the CPU loop orders, tiling, row-level parallelism, optional backend fallbacks, and floating-point validation policy in the architecture guide.
+- Verified the production-only Release build with `BUILD_TESTING=OFF`; `gpuforge --version` printed `GPUForge 0.1.0`.
+- Hosted GitHub Actions run 49592535107 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for commit 545886e.
 
 ## Pending tasks
 - Complete Phase 2 documentation and final cross-platform CI verification.
@@ -149,6 +151,8 @@ CTest results:
 - Multithreaded multiplication: Debug 33/33 passed (1.64 seconds); Release 33/33 passed (1.38 seconds).
 - OpenMP and SSE2 enabled: final Debug 38/38 passed (1.22 seconds); final Release 38/38 passed (1.76 seconds).
 - OpenMP and SSE2 disabled: final Debug 38/38 passed (1.94 seconds), including capability/fallback verification.
+- Production-only Release: configured and built with `BUILD_TESTING=OFF`; the executable printed `GPUForge 0.1.0`.
+- Hosted CI run 49592535107: Windows/MSVC Debug and Release, Ubuntu/GCC Debug and Release all passed.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.

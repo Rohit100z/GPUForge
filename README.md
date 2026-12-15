@@ -39,6 +39,7 @@ include/gpuforge/core/          Public core headers
 include/gpuforge/cpu/           CPU matrix and multiplication APIs
 scripts/                        Local Windows MSVC environment helper
 src/core/                       Core application implementation
+src/cpu/                        Matrix and CPU multiplication implementations
 src/main.cpp                    Minimal executable entry point
 tests/unit/                     Core-level GoogleTest cases
 tests/integration/              Executable-level CLI tests
