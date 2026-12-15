@@ -20,6 +20,9 @@ numerical-validation library, and versioned result exports.
 - A CPU benchmarking engine with deterministic inputs, warmups, repeated
   measurements, timing statistics, GFLOPS, validated speedups, and CSV/JSON
   output.
+- An optional dynamic OpenCL backend for Intel/portable GPU runtimes, with
+  vector-add and naive rectangular matrix kernels, RAII resource management,
+  profiling boundaries, and explicit unavailable behavior.
 - Numerical validation of each algorithm against the naive reference before
   performance data is reported.
 - Python scripts that generate seven visualizations from exported,
@@ -43,6 +46,9 @@ plots are in [benchmarks/data/](benchmarks/data/) and
 benchmarks/data/                Recorded CSV and JSON CPU results
 benchmarks/plots/               Generated benchmark visualizations
 benchmarks/scripts/             Python plotting utility
+include/gpuforge/gpu/           Optional dynamic OpenCL backend API
+src/gpu/                        OpenCL runtime and kernel integration
+kernels/opencl/                 Vector-add and naive matmul kernels
 docs/                          Architecture, build, benchmarking, and Git guides
 include/gpuforge/core/          Public core headers
 include/gpuforge/benchmark/     Timing, validation, metadata, and export APIs
@@ -86,8 +92,8 @@ gpuforge benchmark --workload matmul --backend cpu --size 512 --algorithm all --
 CPU matrix multiplication, numerical validation, benchmarking, CSV/JSON
 export, and plots from actual CPU measurements are implemented. The included
 measurements describe one Windows/MSVC laptop and are not universal
-performance claims. OpenCL execution, GPU acceleration, GPU event timing, and
-frontend functionality are not implemented. See the [roadmap](ROADMAP.md)
+performance claims. Advanced GPU optimization and frontend functionality are
+not implemented. See the [roadmap](ROADMAP.md)
 for the full sequence.
 
 ## Project documentation
@@ -95,6 +101,7 @@ for the full sequence.
 - [Build and development setup](docs/BUILDING.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Benchmarking methodology and results](docs/BENCHMARKING.md)
+- [OpenCL integration](docs/OPENCL.md)
 - [Git workflow](docs/GIT_WORKFLOW.md)
 - [Project specification](PROJECT_SPEC.md)
 - [Roadmap](ROADMAP.md)

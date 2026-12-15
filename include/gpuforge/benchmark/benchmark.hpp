@@ -19,7 +19,8 @@ enum class Algorithm {
     tiled,
     parallel,
     openmp,
-    simd
+    simd,
+    opencl
 };
 
 struct BenchmarkOptions {
@@ -47,6 +48,9 @@ struct BenchmarkResult {
     SummaryStatistics end_to_end;
     double gflops = 0.0;
     double speedup = 0.0;
+    SummaryStatistics opencl_host_to_device;
+    SummaryStatistics opencl_kernel;
+    SummaryStatistics opencl_device_to_host;
 };
 
 struct BenchmarkReport {

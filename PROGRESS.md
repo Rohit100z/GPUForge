@@ -1,15 +1,37 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 3 - Benchmarking and Validation
+Phase 4 - OpenCL Integration
 
 ## Current task
-Phase 3 complete; awaiting approval before pull-request creation/merge or Phase 4.
+Phase 4 complete; awaiting approval before pull-request merge or Phase 5.
 
 ## Current branch
-feature/benchmark-engine
+feature/opencl-backend
 
 ## Completed tasks
+- Phase 3 pull request #5 was merged into develop as e309f83; post-merge CI run 49612419787 passed all four matrix jobs.
+- Fast-forwarded local develop to origin/develop, verified the Phase 3 feature branch was merged, and deleted feature/benchmark-engine locally and remotely.
+- Created feature/opencl-backend from synchronized develop.
+- Opened Phase 4 work after live OpenCL capability verification was not yet complete.
+- Dynamically detected the Intel OpenCL platform and Arc GPU at runtime.
+- Added optional GPUFORGE_ENABLE_OPENCL CMake integration and a dynamic OpenCL.dll/libOpenCL loader path with no build-time SDK dependency.
+- Implemented RAII-backed OpenCL context, queue, program, kernel, buffer, event, and library handles.
+- Added vector-add and naive rectangular matrix-multiplication kernels with bounds checks and build-log reporting.
+- Added live OpenCL unit tests for enumeration, vector addition, rectangular matmul, and zero/invalid dimensions.
+- Integrated OpenCL into benchmark algorithms, CLI backend selection, and schema-v2 JSON/CSV exports with separate transfer and kernel timings.
+- Verified 66/66 MSVC Debug CTest tests, including live Intel Arc vector and matrix kernel execution.
+- Captured a live 128-square OpenCL benchmark: kernel mean 0.021 ms, kernel GFLOPS 198.876, and maximum absolute CPU-reference error 3.814697265625e-06.
+- Verified OpenCL-enabled MSVC Release 66/66 tests and OpenCL-disabled MSVC Debug 62 passing plus four explicit GPU skips.
+- Ran Release CPU/OpenCL square-matrix sweeps at 128, 256, 512, and 1024; saved corrected schema-v2 exports and two Phase 4 comparison plots.
+- Rechecked the 1024 SSE2 SIMD CPU result as 297.775 ms mean in the final Phase 4 run.
+- Corrected and committed monotonic OpenCL kernel timing as 9eea42f.
+- Reconfigured Release after the timing fix and reran final schema-v2 128/256/512/1024 exports with commit metadata 9eea42f.
+- Committed and verified 16 Phase 4 CSV/JSON exports and two representative comparison plots with one run record per configuration/format pair.
+- Hosted GitHub Actions run 49623902619 passed Windows/MSVC and Ubuntu/GCC in Debug and Release for commit 6e6c428.
+- Resolved GitHub Actions run 49624597535's Windows/MSVC Debug build failure: GoogleTest discovery exceeded CMake's default five-second timeout after linking; discovery now allows 30 seconds and still fails if the test executable does not start.
+- Verified `--gtest_list_tests` exits successfully without running tests in 0.068 seconds (Debug) and 0.039 seconds (Release); OpenCL runtime initialization is only reached from explicit backend calls, not test enumeration.
+- Rebuilt and ran the complete MSVC Debug and Release CTest suites: 66/66 passed in each configuration. `git diff --check` passed.
 - Inspected the workspace and development environment.
 - Confirmed the project directory was empty.
 - Initialized an isolated Git repository at the project directory.
@@ -132,7 +154,7 @@ feature/benchmark-engine
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Await approval before creating or merging a pull request or beginning Phase 4.
+- Await approval before creating or merging a pull request or starting Phase 5.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -158,6 +180,9 @@ passed as recorded in the verification results below.
 Final Phase 3 local verification passed with MSVC 19.29.30159.0: Debug and
 Release each passed 62/62 tests; a fresh OpenMP/SSE2-disabled Debug build
 passed 62/62; and a fresh Release build with BUILD_TESTING=OFF built and ran.
+Phase 4 first milestone uses dynamic OpenCL runtime loading. The verified
+Intel Arc device is exposed through one Intel OpenCL platform and supports
+context creation and kernel execution on this laptop.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -195,15 +220,18 @@ CTest results:
 - Final fresh OpenMP/SSE2-disabled MSVC Debug: 62 passed, 0 failed, 0 skipped (2.72 seconds).
 - Final production-only MSVC Release: BUILD_TESTING=OFF build succeeded; only gpuforge and gpuforge-core targets were generated; version command succeeded.
 - Visualization validation: Python syntax compilation succeeded; all seven plots regenerated from CSV and JSON inputs. The plotter handled 156 records representing both formats of the 78 unique runs.
+- Phase 4 OpenCL Debug: 66/66 CTest tests passed, including live vector-add and rectangular-matmul GPU execution and zero/invalid-dimension checks.
+- Phase 4 OpenCL Release: 66/66 CTest tests passed, including live GPU vector and matrix tests.
+- Phase 4 OpenCL-disabled Debug: 62 passed, 4 skipped; GPU-dependent tests report explicit skip status.
+- Phase 4 production-only Release with OpenCL disabled: build succeeded and `gpuforge info` reported `OpenCL GPU: unavailable`.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
-- OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
+- OpenCL headers and an import library are not currently visible in the Windows SDK or vendor SDK locations; the implementation uses dynamic loading and should remain tested against a real platform before distribution.
 - Phase 2 and Phase 3 hosted CI passed all four configurations. Phase 3 run 49610384856 emitted non-failing warnings: the MSVC environment action targets deprecated Node.js 20, and Linux CMake reported CMP0135 FetchContent extraction timestamps. These do not fail the build or tests.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
-- OpenCL kernel execution and GPU workloads are not implemented; GPU execution and event timing remain Phase 4 work.
 
 ## Important technical decisions
 - Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
@@ -230,4 +258,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Wait for approval before creating/merging a pull request or starting Phase 4.
+Wait for approval before creating or merging a pull request or starting Phase 5.

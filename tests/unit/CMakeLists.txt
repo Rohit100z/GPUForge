@@ -2,6 +2,7 @@ add_executable(gpuforge-unit-tests
     application_test.cpp
     benchmark_test.cpp
     numerical_validation_test.cpp
+    opencl_backend_test.cpp
     matrix_test.cpp
     matrix_multiplication_test.cpp
 )
@@ -18,4 +19,6 @@ target_link_libraries(gpuforge-unit-tests
 )
 
 include(GoogleTest)
-gtest_discover_tests(gpuforge-unit-tests)
+gtest_discover_tests(gpuforge-unit-tests
+    DISCOVERY_TIMEOUT 30
+)

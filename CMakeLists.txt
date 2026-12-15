@@ -14,6 +14,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(GPUFORGE_ENABLE_OPENMP "Enable the OpenMP matrix multiplication backend when available" ON)
 option(GPUFORGE_ENABLE_SIMD "Enable compiler-supported SSE2 matrix multiplication" ON)
+option(GPUFORGE_ENABLE_OPENCL "Enable the optional dynamic OpenCL GPU backend" ON)
 
 find_package(Threads REQUIRED)
 if(GPUFORGE_ENABLE_OPENMP)
@@ -44,6 +45,7 @@ add_library(gpuforge-core
     src/benchmark/statistics.cpp
     src/cpu/matrix.cpp
     src/cpu/matrix_multiplication.cpp
+    src/gpu/opencl_backend.cpp
 )
 
 target_include_directories(gpuforge-core
@@ -71,6 +73,13 @@ target_compile_definitions(gpuforge-core
     PUBLIC
         GPUFORGE_VERSION="${PROJECT_VERSION}"
 )
+if(GPUFORGE_ENABLE_OPENCL)
+    target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_ENABLE_OPENCL=1)
+    message(STATUS "GPUForge OpenCL backend enabled; runtime availability is detected dynamically")
+else()
+    target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_ENABLE_OPENCL=0)
+    message(STATUS "GPUForge OpenCL backend disabled")
+endif()
 
 find_package(Git QUIET)
 set(GPUFORGE_GIT_COMMIT_HASH "unknown")

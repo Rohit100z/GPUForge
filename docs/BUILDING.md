@@ -192,6 +192,20 @@ cmake --build --preset release --parallel 2
 ./build/release/gpuforge --version
 ```
 
+## OpenCL option
+
+OpenCL uses dynamic platform-loader discovery and does not require a system
+SDK header or import library for builds. Enable or disable the backend with:
+
+```powershell
+cmake --preset msvc-x64-release "-DGPUFORGE_ENABLE_OPENCL=ON"
+cmake --preset msvc-x64-release "-DGPUFORGE_ENABLE_OPENCL=OFF"
+```
+
+If no OpenCL runtime or GPU device exists, `list-backends` reports OpenCL as
+unavailable and GPU-dependent tests are skipped. An explicit
+`--backend opencl` benchmark fails instead of substituting CPU execution.
+
 ## CLI usage and exit codes
 
 | Invocation | Behavior | Exit code |
@@ -216,9 +230,10 @@ OpenMP, and compiler-detected SSE2 SIMD implementations. Set
 portable scalar fallbacks. CPU benchmarking, numerical validation, result
 export, and visualization are implemented; consult
 [BENCHMARKING.md](BENCHMARKING.md) for commands, methodology, actual results,
-and interpretation. OpenCL device execution, GPU acceleration and event
-timing, and a web dashboard are unimplemented. These are planned in later
-phases of [ROADMAP.md](../ROADMAP.md).
+and interpretation. OpenCL vector and naive matmul kernels, dynamic runtime
+detection, and profiling boundaries are implemented. Tiled GPU kernels,
+local-memory optimization, GPU performance tuning, and a web dashboard remain
+planned in later phases of [ROADMAP.md](../ROADMAP.md).
 
 ## Benchmark command
 

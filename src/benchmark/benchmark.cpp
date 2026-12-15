@@ -1,6 +1,7 @@
 #include "gpuforge/benchmark/benchmark.hpp"
 
 #include "gpuforge/cpu/matrix_multiplication.hpp"
+#include "gpuforge/gpu/opencl_backend.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -30,6 +31,13 @@ cpu::Matrix multiply(Algorithm algorithm, const cpu::Matrix& lhs,
         return cpu::multiply_openmp(lhs, rhs, options.thread_count);
     case Algorithm::simd:
         return cpu::multiply_simd(lhs, rhs);
+    case Algorithm::opencl: {
+        gpuforge::gpu::OpenCLBackend backend;
+        if (!backend.available()) {
+            throw std::runtime_error("OpenCL GPU backend is unavailable");
+        }
+        return backend.multiply_naive(lhs, rhs).first;
+    }
     }
     throw std::invalid_argument("Unknown matrix multiplication algorithm");
 }
@@ -100,6 +108,53 @@ BenchmarkResult measure_algorithm(Algorithm algorithm, const BenchmarkOptions& o
         return result;
     }
 
+    if (algorithm == Algorithm::opencl) {
+        gpuforge::gpu::OpenCLBackend backend;
+        auto validation_result = backend.multiply_naive(lhs, rhs);
+        consume_result(validation_result.first);
+        result.validation =
+            validate_matrices(reference, validation_result.first, options.tolerances);
+        result.validation_performed = true;
+        result.initialization_milliseconds = initialization_milliseconds;
+        if (!result.validation.passed) {
+            return result;
+        }
+
+        for (std::size_t iteration = 0; iteration < options.warmup_iterations;
+             ++iteration) {
+            auto warmup = backend.multiply_naive(lhs, rhs);
+            consume_result(warmup.first);
+        }
+
+        std::vector<double> h2d_samples;
+        std::vector<double> kernel_samples;
+        std::vector<double> d2h_samples;
+        std::vector<double> end_to_end_samples;
+        h2d_samples.reserve(options.repetitions);
+        kernel_samples.reserve(options.repetitions);
+        d2h_samples.reserve(options.repetitions);
+        end_to_end_samples.reserve(options.repetitions);
+        for (std::size_t repetition = 0; repetition < options.repetitions;
+             ++repetition) {
+            auto measured = backend.multiply_naive(lhs, rhs);
+            consume_result(measured.first);
+            h2d_samples.push_back(measured.second.host_to_device_ms);
+            kernel_samples.push_back(measured.second.kernel_ms);
+            d2h_samples.push_back(measured.second.device_to_host_ms);
+            end_to_end_samples.push_back(measured.second.end_to_end_ms);
+        }
+
+        result.opencl_host_to_device = summarize(h2d_samples);
+        result.opencl_kernel = summarize(kernel_samples);
+        result.opencl_device_to_host = summarize(d2h_samples);
+        result.computation = summarize(kernel_samples);
+        result.end_to_end = summarize(end_to_end_samples);
+        result.gflops = calculate_gflops(options.rows, options.inner, options.cols,
+                                         result.computation.mean);
+        result.performance_measured = true;
+        return result;
+    }
+
     cpu::Matrix validation_output = multiply(algorithm, lhs, rhs, options);
     consume_result(validation_output);
     result.validation =
@@ -159,6 +214,8 @@ const char* algorithm_name(Algorithm algorithm) noexcept {
         return "openmp";
     case Algorithm::simd:
         return "simd";
+    case Algorithm::opencl:
+        return "opencl";
     }
     return "unknown";
 }
@@ -177,6 +234,8 @@ const char* algorithm_execution_mode(Algorithm algorithm) noexcept {
         return "openmp";
     case Algorithm::simd:
         return "sse2";
+    case Algorithm::opencl:
+        return "opencl";
     }
     return "unknown";
 }
@@ -192,6 +251,8 @@ bool algorithm_available(Algorithm algorithm) noexcept {
         return cpu::openmp_available();
     case Algorithm::simd:
         return cpu::simd_available();
+    case Algorithm::opencl:
+        return gpuforge::gpu::opencl_available();
     }
     return false;
 }
@@ -202,6 +263,8 @@ const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept {
         return "OpenMP is not enabled; the portable fallback is excluded from OpenMP measurements";
     case Algorithm::simd:
         return "SSE2 is not enabled; the portable fallback is excluded from SIMD measurements";
+    case Algorithm::opencl:
+        return "OpenCL GPU is unavailable; CPU execution was not substituted";
     default:
         return "Algorithm is unavailable";
     }
@@ -209,7 +272,8 @@ const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept {
 
 std::vector<Algorithm> all_algorithms() {
     return {Algorithm::naive, Algorithm::ikj, Algorithm::tiled,
-            Algorithm::parallel, Algorithm::openmp, Algorithm::simd};
+            Algorithm::parallel, Algorithm::openmp, Algorithm::simd,
+            Algorithm::opencl};
 }
 
 std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows,

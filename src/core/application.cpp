@@ -4,6 +4,7 @@
 #include "gpuforge/benchmark/metadata.hpp"
 #include "gpuforge/benchmark/result_export.hpp"
 #include "gpuforge/cpu/matrix_multiplication.hpp"
+#include "gpuforge/gpu/opencl_backend.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -42,10 +43,10 @@ void print_help(std::ostream& output) {
     output << "  list-backends                List available CPU backends\n";
     output << "  benchmark --workload matmul  Benchmark matrix multiplication\n\n";
     output << "Benchmark options:\n";
-    output << "  --backend cpu                Select the CPU backend\n";
+    output << "  --backend cpu|opencl         Select the CPU or OpenCL backend\n";
     output << "  --size N                     Benchmark an NxN square matrix\n";
     output << "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n";
-    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, all\n";
+    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, all\n";
     output << "  --warmups N                  Warmup iterations (default: 1)\n";
     output << "  --repetitions N              Measured iterations (default: 3)\n";
     output << "  --threads N                  Worker threads (default: 1)\n";
@@ -75,6 +76,19 @@ void print_info(std::ostream& output) {
     output << "Compiler: " << metadata.compiler << " " << metadata.compiler_version << '\n';
     output << "Build configuration: " << metadata.build_configuration << '\n';
     output << "Git commit: " << metadata.git_commit << '\n';
+    if (gpuforge::gpu::opencl_available()) {
+        const std::vector<gpuforge::gpu::OpenCLDeviceInfo> devices =
+            gpuforge::gpu::enumerate_opencl_devices();
+        if (!devices.empty()) {
+            const gpuforge::gpu::OpenCLDeviceInfo& device = devices.front();
+            output << "OpenCL platform: " << device.platform_name << '\n';
+            output << "OpenCL device: " << device.device_name << '\n';
+            output << "OpenCL driver: " << device.driver_version << '\n';
+            output << "OpenCL compute units: " << device.compute_units << '\n';
+        }
+    } else {
+        output << "OpenCL GPU: unavailable\n";
+    }
 }
 
 void print_workloads(std::ostream& output) {
@@ -92,6 +106,11 @@ void print_backends(std::ostream& output) {
            << (gpuforge::cpu::simd_available()
                    ? "available (SSE2 implementation)"
                    : "unavailable (portable fallback is not reported as SIMD)")
+           << '\n';
+    output << "opencl: "
+           << (gpuforge::gpu::opencl_available()
+                   ? "available (OpenCL GPU implementation)"
+                   : "unavailable (no GPU runtime/device)")
            << '\n';
 }
 
@@ -144,6 +163,8 @@ bool parse_algorithm(std::string_view value, Algorithm& algorithm, bool& all) {
         algorithm = Algorithm::openmp;
     } else if (value == "simd") {
         algorithm = Algorithm::simd;
+    } else if (value == "opencl") {
+        algorithm = Algorithm::opencl;
     } else {
         return false;
     }
@@ -213,6 +234,7 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
     bool cols_was_set = false;
     bool format_was_set = false;
     bool algorithm_all = false;
+    bool backend_opencl = false;
     Algorithm selected_algorithm = Algorithm::naive;
     RequestedFormat format = RequestedFormat::json;
     std::filesystem::path output_base;
@@ -241,7 +263,9 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
                 return 2;
             }
         } else if (option == "--backend") {
-            if (value != "cpu") {
+            if (value == "opencl") {
+                backend_opencl = true;
+            } else if (value != "cpu") {
                 error << "Error: unsupported backend '" << value << "'.\n";
                 return 2;
             }
@@ -358,9 +382,25 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         return 2;
     }
 
-    std::vector<Algorithm> algorithms =
-        algorithm_all ? gpuforge::benchmark::all_algorithms()
-                      : std::vector<Algorithm>{selected_algorithm};
+    std::vector<Algorithm> algorithms;
+    if (backend_opencl) {
+        if (algorithm_all) {
+            algorithms = {Algorithm::opencl};
+        } else if (selected_algorithm == Algorithm::opencl ||
+                   selected_algorithm == Algorithm::naive) {
+            algorithms = {Algorithm::opencl};
+        } else {
+            error << "Error: --backend opencl supports only --algorithm opencl or naive.\n";
+            return 2;
+        }
+    } else {
+        algorithms =
+            algorithm_all ? gpuforge::benchmark::all_algorithms()
+                          : std::vector<Algorithm>{selected_algorithm};
+        if (selected_algorithm == Algorithm::opencl) {
+            algorithms = {Algorithm::opencl};
+        }
+    }
     BenchmarkReport report;
     try {
         report = gpuforge::benchmark::run_benchmark(options, algorithms);
