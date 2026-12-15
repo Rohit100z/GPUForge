@@ -29,6 +29,9 @@ feature/opencl-backend
 - Reconfigured Release after the timing fix and reran final schema-v2 128/256/512/1024 exports with commit metadata 9eea42f.
 - Committed and verified 16 Phase 4 CSV/JSON exports and two representative comparison plots with one run record per configuration/format pair.
 - Hosted GitHub Actions run 49623902619 passed Windows/MSVC and Ubuntu/GCC in Debug and Release for commit 6e6c428.
+- Resolved GitHub Actions run 49624597535's Windows/MSVC Debug build failure: GoogleTest discovery exceeded CMake's default five-second timeout after linking; discovery now allows 30 seconds and still fails if the test executable does not start.
+- Verified `--gtest_list_tests` exits successfully without running tests in 0.068 seconds (Debug) and 0.039 seconds (Release); OpenCL runtime initialization is only reached from explicit backend calls, not test enumeration.
+- Rebuilt and ran the complete MSVC Debug and Release CTest suites: 66/66 passed in each configuration. `git diff --check` passed.
 - Inspected the workspace and development environment.
 - Confirmed the project directory was empty.
 - Initialized an isolated Git repository at the project directory.
