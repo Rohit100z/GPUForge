@@ -1,9 +1,9 @@
 # Building GPUForge
 
 This guide covers the project as it exists today: a C++17 core library, a
-row-major matrix storage type, naive and cache-aware matrix multiplication,
-the CLI, and unit/integration tests. Tiled/parallel algorithms, GPU workloads,
-and benchmark functionality are not implemented yet.
+row-major matrix storage type, naive, cache-aware, and tiled matrix
+multiplication, the CLI, and unit/integration tests. Parallel algorithms, GPU
+workloads, and benchmark functionality are not implemented yet.
 
 ## Prerequisites
 
@@ -207,9 +207,9 @@ used by the application and tests.
 ## Current limitations
 
 The current executable is only a CLI foundation. The CPU library currently
-provides matrix storage, naive multiplication, and the cache-aware `i-k-j`
-loop order, but not tiled or parallel matrix multiplication or other CPU
-workloads. OpenCL device execution, GPU acceleration, benchmarking, result
+provides matrix storage, naive multiplication, cache-aware `i-k-j`, and tiled
+multiplication, but not parallel matrix multiplication or other CPU workloads.
+OpenCL device execution, GPU acceleration, benchmarking, result
 export, data analysis, and a web dashboard are also unimplemented. These are
 planned in later phases of [ROADMAP.md](../ROADMAP.md); any future performance
 claims will require actual measurements and recorded environment details.

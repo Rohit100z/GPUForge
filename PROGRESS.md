@@ -4,7 +4,7 @@
 Phase 2 - CPU Computation Engine
 
 ## Current task
-Adding tiled matrix multiplication.
+Adding multithreaded matrix multiplication.
 
 ## Current branch
 feature/cpu-matmul
@@ -87,6 +87,9 @@ feature/cpu-matmul
 - Verified the naive multiplication milestone: MSVC Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
 - Added the cache-aware `i-k-j` loop-order implementation and reused the known rectangular-product test data.
 - Verified cache-aware multiplication: MSVC Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
+- Added tiled multiplication with positive configurable tile sizes and overflow-safe bounds for partial edge tiles.
+- Tested non-divisible dimensions with tile sizes smaller than, equal to, and larger than the inputs.
+- Verified tiled multiplication and all regressions: MSVC Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
 
 ## Pending tasks
 - Implement cache-aware, tiled, multithreaded, OpenMP, and SIMD multiplication with correctness tests.
@@ -108,7 +111,7 @@ Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is active on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built the Matrix implementation in Debug and Release.
-The naive `i-j-k` reference and cache-aware `i-k-j` variant support rectangular matrices and validate compatibility. Debug and Release suites each passed all 28 tests.
+The naive `i-j-k`, cache-aware `i-k-j`, and tiled variants support rectangular matrices and validate compatibility. Debug and Release suites each passed all 30 tests.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -130,6 +133,7 @@ CTest results:
 - Matrix storage: Debug 23/23 passed (1.36 seconds); Release 23/23 passed (0.76 seconds), including the existing CLI integration tests.
 - Naive multiplication: Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
 - Cache-aware multiplication: Debug 28/28 passed (1.29 seconds); Release 28/28 passed (1.12 seconds).
+- Tiled multiplication: Debug 30/30 passed (1.43 seconds); Release 30/30 passed (1.27 seconds).
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.

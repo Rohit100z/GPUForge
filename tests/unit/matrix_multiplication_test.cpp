@@ -9,6 +9,7 @@ namespace {
 using gpuforge::cpu::Matrix;
 using gpuforge::cpu::multiply_ikj;
 using gpuforge::cpu::multiply_naive;
+using gpuforge::cpu::multiply_tiled;
 
 Matrix known_lhs() {
     Matrix lhs(2, 3);
@@ -52,6 +53,40 @@ TEST(MatrixMultiplicationTest, ComputesKnownRectangularProductWithIkjOrder) {
     const Matrix rhs = known_rhs();
 
     expect_known_product(multiply_ikj(lhs, rhs));
+}
+
+TEST(MatrixMultiplicationTest, HandlesNonDivisibleTileDimensions) {
+    Matrix lhs(3, 5);
+    Matrix rhs(5, 2);
+
+    for (std::size_t row = 0; row < lhs.rows(); ++row) {
+        for (std::size_t col = 0; col < lhs.cols(); ++col) {
+            lhs(row, col) = static_cast<float>(row + col + 1);
+        }
+    }
+    for (std::size_t row = 0; row < rhs.rows(); ++row) {
+        for (std::size_t col = 0; col < rhs.cols(); ++col) {
+            rhs(row, col) = static_cast<float>(static_cast<int>(row * 2 + col) - 3);
+        }
+    }
+
+    const Matrix reference = multiply_naive(lhs, rhs);
+    for (const std::size_t tile_size : {2U, 4U, 8U}) {
+        const Matrix tiled = multiply_tiled(lhs, rhs, tile_size);
+
+        ASSERT_EQ(tiled.rows(), reference.rows());
+        ASSERT_EQ(tiled.cols(), reference.cols());
+        for (std::size_t index = 0; index < tiled.size(); ++index) {
+            EXPECT_FLOAT_EQ(tiled.data()[index], reference.data()[index]);
+        }
+    }
+}
+
+TEST(MatrixMultiplicationTest, RejectsZeroTileSize) {
+    const Matrix lhs(2, 2);
+    const Matrix rhs(2, 2);
+
+    EXPECT_THROW(multiply_tiled(lhs, rhs, 0), std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, RejectsIncompatibleDimensions) {
