@@ -1,5 +1,7 @@
 add_executable(gpuforge-unit-tests
     application_test.cpp
+    benchmark_test.cpp
+    numerical_validation_test.cpp
     matrix_test.cpp
     matrix_multiplication_test.cpp
 )

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "timestamp_utc": "2026-12-15T17:54:49Z",
+    "gpuforge_version": "0.1.0",
+    "git_commit": "87c7202",
+    "operating_system": "Windows",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpu_count": 22,
+    "compiler": "MSVC",
+    "compiler_version": "19.29.30159.0",
+    "build_configuration": "Release"
+  },
+  "configuration": {
+    "workload": "matmul",
+    "backend": "cpu",
+    "rows": 512,
+    "inner": 512,
+    "cols": 512,
+    "thread_count": 4,
+    "tile_size": 32,
+    "warmup_iterations": 1,
+    "repetitions": 3,
+    "seed": 5489,
+    "absolute_tolerance": 1.0000000000000001e-05,
+    "relative_tolerance": 0.0001
+  },
+  "results": [
+    {"algorithm": "naive", "execution_mode": "scalar", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":185.12,"maximum_ms":187.7577,"mean_ms":186.28743333333333,"median_ms":185.9846,"standard_deviation_ms":1.0979211700097378},"end_to_end":{"sample_count":3,"minimum_ms":192.84180000000001,"maximum_ms":196.09110000000001,"mean_ms":194.36633333333336,"median_ms":194.1661,"standard_deviation_ms":1.3340558867187295}}, "gflops":1.4409745799636153, "speedup":1},
+    {"algorithm": "ikj", "execution_mode": "scalar", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":56.314900000000002,"maximum_ms":59.916499999999999,"mean_ms":58.357166666666664,"median_ms":58.8401,"standard_deviation_ms":1.5094809468452677},"end_to_end":{"sample_count":3,"minimum_ms":57.253700000000002,"maximum_ms":61.168999999999997,"mean_ms":59.566733333333332,"median_ms":60.277500000000003,"standard_deviation_ms":1.6755666630194743}}, "gflops":4.5998712982981242, "speedup":3.192194617627655},
+    {"algorithm": "tiled", "execution_mode": "scalar_tiled", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":62.835999999999999,"maximum_ms":65.968599999999995,"mean_ms":63.912200000000006,"median_ms":62.932000000000002,"standard_deviation_ms":1.4546224527347269},"end_to_end":{"sample_count":3,"minimum_ms":65.044300000000007,"maximum_ms":74.489699999999999,"mean_ms":68.89533333333334,"median_ms":67.152000000000001,"standard_deviation_ms":4.0483168208802773}}, "gflops":4.2000659654964148, "speedup":2.9147398045026351},
+    {"algorithm": "parallel", "execution_mode": "std_thread", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":18.209499999999998,"maximum_ms":19.4679,"mean_ms":18.888266666666667,"median_ms":18.987400000000001,"standard_deviation_ms":0.51849988963890481},"end_to_end":{"sample_count":3,"minimum_ms":21.814800000000002,"maximum_ms":23.331700000000001,"mean_ms":22.491166666666668,"median_ms":22.327000000000002,"standard_deviation_ms":0.6300578932835369}}, "gflops":14.211756999054087, "speedup":9.8626007680252989},
+    {"algorithm": "openmp", "execution_mode": "openmp", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":19.7515,"maximum_ms":23.6356,"mean_ms":21.078733333333336,"median_ms":19.8491,"standard_deviation_ms":1.8084167667388573},"end_to_end":{"sample_count":3,"minimum_ms":20.580100000000002,"maximum_ms":22.731300000000001,"mean_ms":21.366900000000001,"median_ms":20.789300000000001,"standard_deviation_ms":0.9685493207197382}}, "gflops":12.734895012666794, "speedup":8.8376958134739265},
+    {"algorithm": "simd", "execution_mode": "sse2", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":262144,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":3.4628999999999999,"computation":{"sample_count":3,"minimum_ms":22.5764,"maximum_ms":23.4757,"mean_ms":23.01273333333333,"median_ms":22.9861,"standard_deviation_ms":0.36762038693316362},"end_to_end":{"sample_count":3,"minimum_ms":24.283000000000001,"maximum_ms":25.290299999999998,"mean_ms":24.705833333333334,"median_ms":24.5442,"standard_deviation_ms":0.42681559119705076}}, "gflops":11.664648962458468, "speedup":8.0949720589470768}
+  ]
+}

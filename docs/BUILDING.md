@@ -3,7 +3,8 @@
 This guide covers the project as it exists today: a C++17 core library, a
 row-major matrix storage type, naive, cache-aware, tiled, and multithreaded
 matrix multiplication, optional OpenMP and SSE2 SIMD backends, the CLI, and
-tests. GPU workloads and benchmark functionality are not implemented yet.
+tests. The CPU benchmarking engine, numerical validation, CSV/JSON exports,
+and Python visualizations are also available. GPU execution is not implemented.
 
 ## Prerequisites
 
@@ -93,8 +94,7 @@ ctest --preset release --output-on-failure --no-tests=error
 ```
 
 `--no-tests=error` makes CTest return a failure if it discovers no tests.
-The current suite contains 33 GoogleTest unit cases and five CLI integration
-cases.
+The current suite contains 62 discovered CTest cases.
 
 ## Machine-local CMake presets
 
@@ -207,16 +207,34 @@ used by the application and tests.
 
 ## Current limitations
 
-The current executable is only a CLI foundation. The CPU library provides
-matrix storage, naive multiplication, cache-aware `i-k-j`, tiled,
-standard-thread, optional OpenMP, and compiler-detected SSE2 SIMD
-implementations. Set `GPUFORGE_ENABLE_OPENMP=OFF` or
+The CLI exposes application/build information, workload/backend listings,
+and CPU matrix benchmark commands. The CPU library provides matrix storage,
+naive multiplication, cache-aware `i-k-j`, tiled, standard-thread, optional
+OpenMP, and compiler-detected SSE2 SIMD implementations. Set
+`GPUFORGE_ENABLE_OPENMP=OFF` or
 `GPUFORGE_ENABLE_SIMD=OFF` to disable those backends; their public APIs use
-portable scalar fallbacks. OpenCL device execution, GPU acceleration,
-benchmarking, result export, data analysis, and a web dashboard are
-unimplemented. These are planned in later phases of [ROADMAP.md](../ROADMAP.md);
-any future performance claims will require actual measurements and recorded
-environment details.
+portable scalar fallbacks. CPU benchmarking, numerical validation, result
+export, and visualization are implemented; consult
+[BENCHMARKING.md](BENCHMARKING.md) for commands, methodology, actual results,
+and interpretation. OpenCL device execution, GPU acceleration and event
+timing, and a web dashboard are unimplemented. These are planned in later
+phases of [ROADMAP.md](../ROADMAP.md).
+
+## Benchmark command
+
+Run all available CPU matrix multiplication algorithms on a square matrix and
+export both formats:
+
+```powershell
+.\build\msvc-x64-release\gpuforge.exe benchmark --workload matmul --backend cpu --size 512 --algorithm all --warmups 1 --repetitions 5 --threads 1 --tile-size 32 --seed 5489 --output .\benchmarks\data\local_512 --format both
+```
+
+For a rectangular multiplication, replace `--size 512` with all three
+dimensions, for example `--rows 192 --inner 128 --cols 256`. The CLI rejects
+mixing square and rectangular forms. Optional backends that are unavailable
+are reported as unavailable; portable fallbacks are not mislabeled as OpenMP
+or SIMD. See [BENCHMARKING.md](BENCHMARKING.md) for complete options,
+visualization, result schema, and timing methodology.
 
 ## Related documentation
 

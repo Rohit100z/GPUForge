@@ -3,13 +3,12 @@
 ## Execution flow
 
 CLI or future UI
--> Workload Manager
--> Execution Manager
--> CPU or GPU Backend
--> Benchmarking Engine
--> Numerical Validation
--> Results Exporter
--> Visualization Dashboard
+-> Core application
+-> CPU benchmark engine
+-> matrix multiplication implementation
+-> independent numerical validation
+-> versioned CSV/JSON exporter
+-> Python visualization scripts
 
 ## Core design principles
 
@@ -19,6 +18,8 @@ CLI or future UI
 - Numerical validation is independent of benchmark timing.
 - Benchmark exports use a stable schema for the dashboard.
 - Unnecessary inheritance and premature abstraction are avoided.
+- Performance is reported only for available algorithms whose output passes
+  comparison with the naive reference.
 
 ## Current implementation
 
@@ -62,5 +63,32 @@ result; zero output dimensions produce an empty matrix.
 
 Seeded tests compare each optimized variant with the naive reference using an
 absolute-plus-relative floating-point tolerance, since changing accumulation
-order can produce small rounding differences. No runtime or speedup claims are
-made; formal benchmarking is planned separately.
+order can produce small rounding differences.
+
+## Benchmarking and validation
+
+The `gpuforge::benchmark` APIs are in `include/gpuforge/benchmark/` and
+`src/benchmark/`. Benchmark inputs use a configurable seed, and all CPU
+algorithms consume identical inputs. Warmups precede measured repetitions.
+The default timer uses `std::chrono::steady_clock`; the computation timer is
+injectable so a future device backend can provide event-based timing without
+changing the result model.
+
+Computation timing includes multiplication and output allocation but excludes
+input generation, validation, and result checksum consumption. End-to-end
+timing includes input generation and multiplication. Initialization is
+measured separately. Results include min/max/mean/median and population
+standard deviation, GFLOPS, and speedup relative to the naive implementation
+only when the naive baseline and candidate both pass validation. Numerical
+validation runs before timed measurements and includes absolute/relative
+tolerances, non-finite detection, and error metrics.
+
+CSV and JSON exports use schema version 1 and include build, compiler, host,
+workload, algorithm, configuration, timing, throughput, speedup, and
+validation data. Unavailable metadata is represented explicitly rather than
+invented. The plotting tool filters out unavailable or failed results and can
+read either schema-v1 export format. See [BENCHMARKING.md](BENCHMARKING.md)
+for reproducible commands and measured results.
+
+No OpenCL computation or GPU timing is implemented yet; the injectable timer
+is an integration point, not evidence of GPU support.
