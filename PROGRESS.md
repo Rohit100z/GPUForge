@@ -4,7 +4,7 @@
 Phase 3 - Benchmarking and Validation
 
 ## Current task
-Finalizing Phase 3 documentation, committing measured benchmark artifacts, and verifying hosted CI.
+Phase 3 complete; awaiting approval before pull-request creation/merge or Phase 4.
 
 ## Current branch
 feature/benchmark-engine
@@ -129,10 +129,10 @@ feature/benchmark-engine
 - Verified a fresh MSVC Debug build with OpenMP and SSE2 disabled; all 62/62 tests passed (0 failed, 0 skipped; 2.72 seconds), with both portable fallbacks selected.
 - Verified a fresh MSVC Release production-only build with BUILD_TESTING=OFF; only gpuforge and gpuforge-core targets were available, and `gpuforge --version` printed `GPUForge 0.1.0`.
 - Validated plot generation and Python syntax with all saved CSV and JSON files; the plotter accepted 156 records (both encodings of 78 measured records) and regenerated all seven plots.
+- Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Commit the verified Phase 3 documentation and final progress record.
-- Push feature/benchmark-engine and inspect the hosted Windows/MSVC and Linux/GCC Debug/Release CI results.
+- Await approval before creating or merging a pull request or beginning Phase 4.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -200,7 +200,7 @@ CTest results:
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- Phase 2 hosted CI passed all four configurations. Phase 3 hosted CI is pending the feature-branch push; the earlier Windows action's Node.js deprecation annotation remains to be investigated.
+- Phase 2 and Phase 3 hosted CI passed all four configurations. Phase 3 run 49610384856 emitted non-failing warnings: the MSVC environment action targets deprecated Node.js 20, and Linux CMake reported CMP0135 FetchContent extraction timestamps. These do not fail the build or tests.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 - OpenCL kernel execution and GPU workloads are not implemented; GPU execution and event timing remain Phase 4 work.
@@ -230,4 +230,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Commit and push the verified Phase 3 deliverables, then inspect hosted CI. Do not merge or begin Phase 4.
+Wait for approval before creating/merging a pull request or starting Phase 4.
