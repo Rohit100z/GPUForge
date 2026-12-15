@@ -115,6 +115,9 @@ BenchmarkMetadata collect_metadata() {
     metadata.timestamp_utc = utc_timestamp();
     metadata.gpuforge_version = GPUFORGE_VERSION;
     metadata.git_commit = GPUFORGE_GIT_COMMIT_HASH;
+    if (metadata.git_commit.empty() || metadata.git_commit == "unknown") {
+        metadata.git_commit = "unavailable";
+    }
     metadata.operating_system = operating_system();
     metadata.cpu_model = cpu_brand();
     metadata.logical_cpu_count = static_cast<std::size_t>(std::thread::hardware_concurrency());
@@ -123,6 +126,15 @@ BenchmarkMetadata collect_metadata() {
     metadata.build_configuration = GPUFORGE_BUILD_CONFIGURATION[0] == '\0'
                                       ? "unavailable"
                                       : GPUFORGE_BUILD_CONFIGURATION;
+    if (metadata.compiler.empty() || metadata.compiler == "unknown") {
+        metadata.compiler = "unavailable";
+    }
+    if (metadata.compiler_version.empty() || metadata.compiler_version == "unknown") {
+        metadata.compiler_version = "unavailable";
+    }
+    if (metadata.build_configuration == "unknown") {
+        metadata.build_configuration = "unavailable";
+    }
     return metadata;
 }
 

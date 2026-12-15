@@ -118,6 +118,7 @@ TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
         EXPECT_GT(result.end_to_end.mean, 0.0);
         EXPECT_GT(result.gflops, 0.0);
         EXPECT_GT(result.speedup, 0.0);
+        EXPECT_TRUE(result.speedup_available);
     }
 }
 
@@ -192,6 +193,8 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
     auto report = gpuforge::benchmark::run_benchmark(
         small_options(), {gpuforge::benchmark::Algorithm::naive});
     report.metadata.cpu_model = "Test \"CPU\"";
+    report.results.front().speedup_available = false;
+    report.results.front().speedup = 4.0;
     const std::filesystem::path base =
         std::filesystem::temp_directory_path() / "gpuforge-benchmark-export-test";
     const std::filesystem::path json_path = base.string() + ".json";
@@ -207,6 +210,7 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
     EXPECT_NE(json.find("\"schema_version\": 1"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_model\": \"Test \\\"CPU\\\"\""), std::string::npos);
     EXPECT_NE(json.find("\"validation\": {\"status\":\"passed\""), std::string::npos);
+    EXPECT_NE(json.find("\"speedup\":null"), std::string::npos);
     EXPECT_NE(csv.find("schema_version,timestamp_utc,gpuforge_version"), std::string::npos);
     EXPECT_NE(csv.find("\"Test \"\"CPU\"\"\""), std::string::npos);
     EXPECT_NE(csv.find(",\"passed\","), std::string::npos);

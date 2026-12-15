@@ -177,9 +177,11 @@ void print_report(const BenchmarkReport& report, std::ostream& output) {
             continue;
         }
         output << validation_status(result) << ',' << result.computation.mean << ','
-               << result.computation.median << ',' << result.gflops << ','
-               << result.speedup << ','
-               << result.validation.maximum_absolute_error << '\n';
+               << result.computation.median << ',' << result.gflops << ',';
+        if (result.speedup_available) {
+            output << result.speedup;
+        }
+        output << ',' << result.validation.maximum_absolute_error << '\n';
     }
 }
 
@@ -388,6 +390,9 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         error << "Error: " << exception.what() << '\n';
         return 3;
     } catch (const std::runtime_error& exception) {
+        error << "Error: " << exception.what() << '\n';
+        return 3;
+    } catch (const std::exception& exception) {
         error << "Error: " << exception.what() << '\n';
         return 3;
     }

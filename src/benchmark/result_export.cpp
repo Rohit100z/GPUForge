@@ -239,7 +239,7 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
             output << "null";
         }
         output << ", \"speedup\":";
-        if (result.performance_measured && result.validation.passed) {
+        if (result.speedup_available) {
             write_json_number(output, result.speedup);
         } else {
             output << "null";
@@ -312,8 +312,8 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
                    << result.computation.minimum << ',' << result.computation.maximum
                    << ',' << result.computation.mean << ',' << result.computation.median
                    << ',' << result.computation.standard_deviation << ','
-                   << result.end_to_end.mean << ',' << result.gflops << ','
-                   << result.speedup;
+                   << result.end_to_end.mean << ',' << result.gflops << ',';
+            write_csv_optional_number(output, result.speedup_available, result.speedup);
         } else {
             output << ",,,,,,,,";
         }

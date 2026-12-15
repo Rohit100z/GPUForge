@@ -39,6 +39,7 @@ struct BenchmarkResult {
     bool available = false;
     bool validation_performed = false;
     bool performance_measured = false;
+    bool speedup_available = false;
     std::string unavailable_reason;
     ValidationResult validation;
     double initialization_milliseconds = 0.0;

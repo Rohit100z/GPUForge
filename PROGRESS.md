@@ -116,7 +116,9 @@ feature/benchmark-engine
 - MSVC Debug suite passed 61/61 tests (0 failed, 0 skipped); optional OpenMP/SSE2-disabled Debug suite also passed 61/61 (0 failed, 0 skipped).
 - Parsed generated JSON with Python and verified CSV headers/data have matching field counts.
 - Configured OpenMP multiplication to honor the requested benchmark thread count while retaining its runtime-default behavior for existing API calls; rejected values outside the OpenMP integer range.
-- MSVC Release with the configurable OpenMP worker count passed 62/62 tests (0 failed, 0 skipped); Debug passed 62/62 (0 failed, 0 skipped).
+- Added the plotting utility for execution time, speedup, GFLOPS, matrix-size scaling, thread-count scaling, tile-size comparisons, and numerical error. Python visualization dependencies are isolated in `benchmarks/requirements.txt`.
+- Ensured unavailable build metadata is labeled `unavailable` and that speedups are emitted only when the naive reference itself has a valid measured timing.
+- MSVC Debug passed 62/62 tests (0 failed, 0 skipped, 3.60 seconds); Release passed 62/62 (0 failed, 0 skipped, 2.95 seconds) after the OpenMP configuration and export changes.
 
 ## Pending tasks
 - Add Python visualization scripts and generate plots from committed benchmark data.

@@ -282,6 +282,7 @@ BenchmarkReport run_benchmark(const BenchmarkOptions& options,
             if (result.performance_measured && result.validation.passed) {
                 result.speedup =
                     calculate_speedup(baseline.computation.mean, result.computation.mean);
+                result.speedup_available = true;
             }
         }
     }
