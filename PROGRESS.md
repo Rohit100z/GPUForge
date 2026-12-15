@@ -4,7 +4,7 @@
 Phase 3 - Benchmarking and Validation
 
 ## Current task
-Building the Python visualizations, recording real CPU measurements, and completing Phase 3 documentation and verification.
+Finalizing Phase 3 documentation, committing measured benchmark artifacts, and verifying hosted CI.
 
 ## Current branch
 feature/benchmark-engine
@@ -119,12 +119,20 @@ feature/benchmark-engine
 - Added the plotting utility for execution time, speedup, GFLOPS, matrix-size scaling, thread-count scaling, tile-size comparisons, and numerical error. Python visualization dependencies are isolated in `benchmarks/requirements.txt`.
 - Ensured unavailable build metadata is labeled `unavailable` and that speedups are emitted only when the naive reference itself has a valid measured timing.
 - MSVC Debug passed 62/62 tests (0 failed, 0 skipped, 3.60 seconds); Release passed 62/62 (0 failed, 0 skipped, 2.95 seconds) after the OpenMP configuration and export changes.
+- Ran Release benchmarks on an Intel Core Ultra 7 155H Windows laptop with MSVC 19.29.30159.0 for 128, 256, 512, and 1024 square matrices, plus 512-square thread-count and tile-size sweeps.
+- Saved 13 configurations as CSV and JSON under benchmarks/data; all 78 unique algorithm/run records passed numerical validation, with maximum absolute error zero.
+- Generated and inspected seven plots from actual CSV and JSON exports; separated size, thread-count, and tile-size sweeps for like-for-like comparisons.
+- Recorded measurements: SIMD was fastest in the four square-size runs (0.840, 5.947, 50.745, and 188.350 ms for sizes 128, 256, 512, and 1024); tile size 32 had the lowest median in the tested tile sweep.
+- Committed the validated plotter correction, 13 paired CSV/JSON datasets, and seven plots as 203aa97 (`feat(bench): add measured CPU benchmark results`).
+- Added docs/BENCHMARKING.md and updated README.md, docs/BUILDING.md, and docs/ARCHITECTURE.md with benchmark usage, methodology, schema, plots, observed results, reproducibility, and limitations.
+- Final local MSVC verification: Debug 62/62 passed (0 failed, 0 skipped; 2.82 seconds); Release 62/62 passed (0 failed, 0 skipped; 3.78 seconds).
+- Verified a fresh MSVC Debug build with OpenMP and SSE2 disabled; all 62/62 tests passed (0 failed, 0 skipped; 2.72 seconds), with both portable fallbacks selected.
+- Verified a fresh MSVC Release production-only build with BUILD_TESTING=OFF; only gpuforge and gpuforge-core targets were available, and `gpuforge --version` printed `GPUForge 0.1.0`.
+- Validated plot generation and Python syntax with all saved CSV and JSON files; the plotter accepted 156 records (both encodings of 78 measured records) and regenerated all seven plots.
 
 ## Pending tasks
-- Add Python visualization scripts and generate plots from committed benchmark data.
-- Run and save actual Release CPU benchmarks for the requested matrix-size, thread-count, and tile-size experiments.
-- Complete MSVC Debug/Release, optional-disabled, production-only, and hosted Windows/Linux CI verification.
-- Update README, architecture/benchmark documentation, and final progress with actual results and limitations.
+- Commit the verified Phase 3 documentation and final progress record.
+- Push feature/benchmark-engine and inspect the hosted Windows/MSVC and Linux/GCC Debug/Release CI results.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -145,8 +153,11 @@ validate compatibility. Debug and Release suites each passed all 38 tests
 with both optional backends enabled.
 Phase 3 benchmark and validation APIs, CLI, and exports build with MSVC Debug.
 The expanded suite passes 62/62 tests in Debug and Release with optional
-backends enabled. The pre-thread-configuration optional-disabled Debug suite
-passed 61/61; it will be rerun before final verification.
+backends enabled. The final optional-disabled and production-only checks also
+passed as recorded in the verification results below.
+Final Phase 3 local verification passed with MSVC 19.29.30159.0: Debug and
+Release each passed 62/62 tests; a fresh OpenMP/SSE2-disabled Debug build
+passed 62/62; and a fresh Release build with BUILD_TESTING=OFF built and ran.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -179,12 +190,17 @@ CTest results:
 - Phase 3 MSVC Debug with OpenMP and SSE2 disabled: 61 passed, 0 failed, 0 skipped (3.43 seconds).
 - Phase 3 MSVC Debug after OpenMP thread configuration: 62 passed, 0 failed, 0 skipped (3.58 seconds).
 - Phase 3 MSVC Release after OpenMP thread configuration: 62 passed, 0 failed, 0 skipped (3.10 seconds).
+- Final Phase 3 MSVC Debug: 62 passed, 0 failed, 0 skipped (2.82 seconds).
+- Final Phase 3 MSVC Release: 62 passed, 0 failed, 0 skipped (3.78 seconds).
+- Final fresh OpenMP/SSE2-disabled MSVC Debug: 62 passed, 0 failed, 0 skipped (2.72 seconds).
+- Final production-only MSVC Release: BUILD_TESTING=OFF build succeeded; only gpuforge and gpuforge-core targets were generated; version command succeeded.
+- Visualization validation: Python syntax compilation succeeded; all seven plots regenerated from CSV and JSON inputs. The plotter handled 156 records representing both formats of the 78 unique runs.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
+- Phase 2 hosted CI passed all four configurations. Phase 3 hosted CI is pending the feature-branch push; the earlier Windows action's Node.js deprecation annotation remains to be investigated.
 - Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 - OpenCL kernel execution and GPU workloads are not implemented; GPU execution and event timing remain Phase 4 work.
@@ -209,6 +225,9 @@ CTest results:
 - Use deterministic seeded inputs and compare each implementation against the naive CPU reference before reporting performance metrics.
 - Use population standard deviation for benchmark timing samples; computation timing is separate from input initialization and end-to-end timing.
 - Represent missing hardware metadata as unavailable, and keep machine-specific benchmark exports and interpreter environments out of source.
+- Keep computation timing boundaries consistent: include multiplication and output allocation; exclude initialization, validation, and result consumption. End-to-end timing includes input generation.
+- Keep exports versioned and mark missing metadata as unavailable/null; do not infer missing hardware data.
+- Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Implement Python visualizations and run measured Release experiments. Do not merge or begin Phase 4.
+Commit and push the verified Phase 3 deliverables, then inspect hosted CI. Do not merge or begin Phase 4.

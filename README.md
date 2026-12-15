@@ -4,9 +4,9 @@
 
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
-compare CPU and GPU implementations of computational workloads; the current
-implementation includes the native project foundation, CLI, and CPU matrix
-storage and multiplication variants.
+compare CPU and GPU implementations of computational workloads. The current
+implementation includes a native CPU matrix engine, a reusable benchmark and
+numerical-validation library, and versioned result exports.
 
 ## Current implementation
 
@@ -17,25 +17,35 @@ storage and multiplication variants.
 - Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
   multiplication variants, with optional OpenMP and SSE2 SIMD backends when
   supported.
+- A CPU benchmarking engine with deterministic inputs, warmups, repeated
+  measurements, timing statistics, GFLOPS, validated speedups, and CSV/JSON
+  output.
+- Numerical validation of each algorithm against the naive reference before
+  performance data is reported.
+- Python scripts that generate seven visualizations from exported,
+  numerically validated results.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
-- Explicit handling of unknown and extra arguments, with usage errors written
-  to standard error and exit code `2`.
-- 33 GoogleTest unit cases and five executable-level CTest integration cases.
+- CLI commands for build/hardware information, workload/backend listings, and
+  configurable matrix benchmarks.
+- 62 CTest cases covering the C++ APIs and executable-level CLI behavior.
 - A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
   Debug and Release.
 
-The first hosted CI run, [49573010406](https://github.com/Rohit100z/GPUForge/actions/runs/49573010406),
-passed all four jobs. Its Windows jobs also reported a GitHub Actions
-annotation that `ilammy/msvc-dev-cmd` targets deprecated Node.js 20 and is
-currently forced to Node.js 24 by the runner. This non-failing warning still
-needs follow-up.
+Phase 3 measurements and methodology are documented in
+[docs/BENCHMARKING.md](docs/BENCHMARKING.md); the generated result data and
+plots are in [benchmarks/data/](benchmarks/data/) and
+[benchmarks/plots/](benchmarks/plots/).
 
 ## Repository layout
 
 ```text
 .github/workflows/ci.yml       Cross-platform build and test workflow
-docs/                          Architecture, build, and Git workflow guides
+benchmarks/data/                Recorded CSV and JSON CPU results
+benchmarks/plots/               Generated benchmark visualizations
+benchmarks/scripts/             Python plotting utility
+docs/                          Architecture, build, benchmarking, and Git guides
 include/gpuforge/core/          Public core headers
+include/gpuforge/benchmark/     Timing, validation, metadata, and export APIs
 include/gpuforge/cpu/           CPU matrix and multiplication APIs
 scripts/                        Local Windows MSVC environment helper
 src/core/                       Core application implementation
@@ -43,6 +53,7 @@ src/cpu/                        Matrix and CPU multiplication implementations
 src/main.cpp                    Minimal executable entry point
 tests/unit/                     Core-level GoogleTest cases
 tests/integration/              Executable-level CLI tests
+src/benchmark/                  Benchmark, validation, metadata, and export code
 CMakeLists.txt                  Project targets and test dependency setup
 CMakePresets.json               Shared Debug and Release presets
 PROJECT_SPEC.md                 Full project requirements
@@ -64,20 +75,26 @@ gpuforge --version
 
 Successful invocations return `0`; unknown options and unexpected extra
 arguments return `2`.
+Benchmark example:
+
+```text
+gpuforge benchmark --workload matmul --backend cpu --size 512 --algorithm all --repetitions 5
+```
 
 ## Scope and roadmap
 
-Naive, cache-aware, tiled, and multithreaded CPU matrix multiplication are
-implemented. OpenMP and SSE2 are detected and enabled when supported; both
-APIs retain portable scalar fallbacks. OpenCL kernel execution, GPU
-acceleration, benchmarking, result export, and frontend functionality are not
-implemented, and no performance results are claimed.
-See the [roadmap](ROADMAP.md) for the full sequence.
+CPU matrix multiplication, numerical validation, benchmarking, CSV/JSON
+export, and plots from actual CPU measurements are implemented. The included
+measurements describe one Windows/MSVC laptop and are not universal
+performance claims. OpenCL execution, GPU acceleration, GPU event timing, and
+frontend functionality are not implemented. See the [roadmap](ROADMAP.md)
+for the full sequence.
 
 ## Project documentation
 
 - [Build and development setup](docs/BUILDING.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Benchmarking methodology and results](docs/BENCHMARKING.md)
 - [Git workflow](docs/GIT_WORKFLOW.md)
 - [Project specification](PROJECT_SPEC.md)
 - [Roadmap](ROADMAP.md)
