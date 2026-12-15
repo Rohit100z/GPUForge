@@ -1,6 +1,7 @@
 add_executable(gpuforge-unit-tests
     application_test.cpp
     matrix_test.cpp
+    matrix_multiplication_test.cpp
 )
 
 target_compile_definitions(gpuforge-unit-tests

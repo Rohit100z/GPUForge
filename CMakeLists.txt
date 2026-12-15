@@ -15,6 +15,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(gpuforge-core
     src/core/application.cpp
     src/cpu/matrix.cpp
+    src/cpu/matrix_multiplication.cpp
 )
 
 target_include_directories(gpuforge-core

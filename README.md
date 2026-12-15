@@ -13,7 +13,8 @@ matrix storage.
 - A modular C++17 core library and `gpuforge` executable, configured with CMake
   and Ninja.
 - A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
-  storage and checked element access; arithmetic operations are not implemented.
+  storage and checked element access.
+- Naive `i-j-k` matrix multiplication as the initial correctness reference.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.
@@ -62,11 +63,11 @@ arguments return `2`.
 
 ## Scope and roadmap
 
-No matrix multiplication, OpenCL kernel execution, GPU acceleration,
-benchmarking, result export, or frontend functionality has been implemented,
-and no performance results are claimed. CPU workloads are planned for Phase 2;
-benchmarking, OpenCL, additional workloads, and the dashboard follow in later
-phases. See the [roadmap](ROADMAP.md) for the full sequence.
+Only naive CPU matrix multiplication is implemented. Cache-aware, tiled,
+multithreaded, OpenMP, and SIMD variants are still planned for Phase 2. OpenCL
+kernel execution, GPU acceleration, benchmarking, result export, and frontend
+functionality are not implemented, and no performance results are claimed.
+See the [roadmap](ROADMAP.md) for the full sequence.
 
 ## Project documentation
 

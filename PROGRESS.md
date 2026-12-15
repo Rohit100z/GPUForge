@@ -4,7 +4,7 @@
 Phase 2 - CPU Computation Engine
 
 ## Current task
-First Phase 2 milestone complete: contiguous row-major matrix storage.
+Implementing the naive `i-j-k` matrix multiplication reference.
 
 ## Current branch
 feature/cpu-matmul
@@ -81,11 +81,17 @@ feature/cpu-matmul
 - Verified git diff --check after the Matrix implementation and documentation updates.
 - Committed the verified Matrix storage milestone as 3bff814 (`feat(cpu): add contiguous matrix storage`).
 - Updated .github/copilot-instructions.md for Accelerated Development Mode and the current approval boundaries.
+- Committed the persistent workflow update as 3bd49d8 (`docs: adopt accelerated development workflow`).
+- Implemented the naive `i-j-k` multiplication reference, dimension compatibility validation, and zero-dimension behavior.
+- Added known rectangular-result, incompatible-input, zero-inner-dimension, and zero-output tests.
+- Verified the naive multiplication milestone: MSVC Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
 
 ## Pending tasks
-- Complete the remaining Phase 2 matrix multiplication implementations and correctness tests.
+- Implement cache-aware, tiled, multithreaded, OpenMP, and SIMD multiplication with correctness tests.
+- Expand deterministic randomized and edge-case correctness validation across all algorithms.
+- Complete Phase 2 implementation documentation and cross-platform CI verification.
 - Commit each verified implementation atomically and push feature/cpu-matmul after Phase 2 completion.
-- Matrix multiplication, tiling, multithreading, OpenMP, SIMD, benchmarking, and OpenCL were not part of the Matrix storage commit.
+- Benchmark infrastructure and OpenCL remain outside Phase 2.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -100,6 +106,7 @@ Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 
 The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is active on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built the Matrix implementation in Debug and Release.
+The naive `i-j-k` reference supports rectangular matrices and validates compatibility. Debug and Release suites each passed all 27 tests.
 
 ## Test status
 Automated unit and integration tests are implemented and executed.
@@ -119,6 +126,7 @@ CTest results:
 - Current local production verification: Release configured and built with BUILD_TESTING=OFF; `gpuforge --version` printed `GPUForge 0.1.0`.
 - Phase 1 post-merge CI: all four GitHub Actions workflow runs passed, including the post-merge run (user-verified).
 - Matrix storage: Debug 23/23 passed (1.36 seconds); Release 23/23 passed (0.76 seconds), including the existing CLI integration tests.
+- Naive multiplication: Debug 27/27 passed (0.96 seconds); Release 27/27 passed (0.92 seconds).
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
@@ -147,4 +155,4 @@ CTest results:
 - Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Proceed with the naive multiplication implementation and then the remaining Phase 2 milestones. Matrix storage commit 3bff814 is complete; no Phase 3 work or pull-request merge is authorized.
+Proceed with cache-aware multiplication and then the remaining Phase 2 milestones. No Phase 3 work or pull-request merge is authorized.
