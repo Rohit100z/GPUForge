@@ -1,0 +1,48 @@
+# Build output
+/build/
+/out/
+/cmake-build-*/
+*.exe
+*.dll
+*.lib
+*.a
+*.o
+*.obj
+*.pdb
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+_deps/
+
+# IDE and tooling
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.code-workspace
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node and dashboard
+node_modules/
+dist/
+.vite/
+
+# Generated benchmark data and local secrets
+benchmarks/results/*.json
+benchmarks/results/*.csv
+*.env
+*.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
