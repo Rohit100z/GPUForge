@@ -103,7 +103,8 @@ feature/cpu-matmul
 - Documented the CPU loop orders, tiling, row-level parallelism, optional backend fallbacks, and floating-point validation policy in the architecture guide.
 - Verified the production-only Release build with `BUILD_TESTING=OFF`; `gpuforge --version` printed `GPUForge 0.1.0`.
 - Hosted GitHub Actions run 49592535107 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for commit 545886e.
-- Hosted GitHub Actions run 49593259355 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for the final Phase 2 branch state.
+- Hosted GitHub Actions run 49593259355 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for commit 96522e9.
+- Final hosted GitHub Actions run 49593817948 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs for completion commit ff938d8.
 - Pushed the completed Phase 2 branch; local `feature/cpu-matmul` is synchronized with origin and the worktree is clean.
 
 ## Pending tasks
@@ -153,7 +154,7 @@ CTest results:
 - OpenMP and SSE2 disabled: final Debug 38/38 passed (1.94 seconds), including capability/fallback verification.
 - Production-only Release: configured and built with `BUILD_TESTING=OFF`; the executable printed `GPUForge 0.1.0`.
 - Hosted CI run 49592535107: Windows/MSVC Debug and Release, Ubuntu/GCC Debug and Release all passed.
-- Final hosted CI run 49593259355: all four matrix jobs passed on the completed Phase 2 branch.
+- Final hosted CI run 49593817948: all four matrix jobs passed on the completed Phase 2 branch.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
