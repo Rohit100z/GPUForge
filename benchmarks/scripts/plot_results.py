@@ -65,6 +65,7 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
             frame = load_json(path)
         else:
             raise ValueError(f"{path}: expected a CSV or JSON result file")
+        frame["source_file"] = path.name
         frames.append(frame)
 
     if not frames:
@@ -80,6 +81,7 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
         "thread_count",
         "tile_size",
         "computation_mean_ms",
+        "computation_standard_deviation_ms",
         "gflops",
         "speedup",
         "maximum_absolute_error",
@@ -131,7 +133,13 @@ def save_grouped_plot(
     title: str,
     output_path: Path,
 ) -> None:
-    dimensions = sorted(results["plot_label"].unique())
+    dimensions = sorted(
+        results["plot_label"].unique(),
+        key=lambda value: (
+            0 if str(value).isdigit() else 1,
+            int(value) if str(value).isdigit() else str(value),
+        ),
+    )
     algorithms = [
         algorithm
         for algorithm in ALGORITHMS
@@ -145,13 +153,17 @@ def save_grouped_plot(
         values = []
         errors = []
         for dimension in dimensions:
-            samples = results.loc[
+            selected = results.loc[
                 (results["algorithm"] == algorithm)
-                & (results["plot_label"] == dimension),
-                value_column,
-            ].dropna()
+                & (results["plot_label"] == dimension)
+            ]
+            samples = selected[value_column].dropna()
             values.append(float(samples.median()) if not samples.empty else np.nan)
-            errors.append(float(samples.std(ddof=0)) if len(samples) > 1 else 0.0)
+            if value_column == "computation_mean_ms":
+                deviations = selected["computation_standard_deviation_ms"].dropna()
+                errors.append(float(deviations.median()) if not deviations.empty else 0.0)
+            else:
+                errors.append(0.0)
         positions = x + (index - (len(algorithms) - 1) / 2.0) * width
         axis.bar(
             positions,
@@ -166,6 +178,18 @@ def save_grouped_plot(
     axis.set_xlabel("Square matrix size (N x N)")
     axis.set_ylabel(ylabel)
     axis.set_title(title)
+    if value_column == "maximum_absolute_error":
+        axis.set_ylim(bottom=0)
+        maximum_error = results[value_column].max()
+        if pd.notna(maximum_error) and maximum_error == 0.0:
+            axis.text(
+                0.5,
+                0.5,
+                "All validated outputs exactly matched the naive reference.",
+                transform=axis.transAxes,
+                ha="center",
+                va="center",
+            )
     axis.grid(axis="y", alpha=0.25)
     axis.legend(ncol=3, frameon=False)
     figure.savefig(output_path, dpi=160)
@@ -191,19 +215,25 @@ def save_scaling_plot(
         raise ValueError(f"No validated '{algorithm}' data available for {xlabel}")
     grouped = (
         selected.groupby(x_column, dropna=True)["computation_mean_ms"]
-        .agg(["median", "count", "std"])
+        .median()
         .reset_index()
         .sort_values(x_column)
     )
     if len(grouped) < 2:
         raise ValueError(f"At least two {xlabel} settings are required for its plot")
 
-    errors = grouped["std"].fillna(0.0).to_numpy(dtype=float)
+    deviations = (
+        selected.groupby(x_column, dropna=True)["computation_standard_deviation_ms"]
+        .median()
+        .reindex(grouped[x_column])
+        .fillna(0.0)
+        .to_numpy(dtype=float)
+    )
     figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
     axis.errorbar(
         grouped[x_column].to_numpy(dtype=float),
-        grouped["median"].to_numpy(dtype=float),
-        yerr=errors,
+        grouped["computation_mean_ms"].to_numpy(dtype=float),
+        yerr=deviations,
         marker="o",
         capsize=3,
     )
@@ -218,6 +248,17 @@ def save_scaling_plot(
 def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
     output_directory.mkdir(parents=True, exist_ok=True)
     outputs = []
+    size_sweep = results.loc[results["source_file"].str.startswith("phase3_size_")]
+    if size_sweep.empty:
+        size_sweep = results.loc[
+            (results["thread_count"] == 1) & (results["tile_size"] == 32)
+        ]
+    thread_sweep = results.loc[results["source_file"].str.startswith("phase3_threads_")]
+    if thread_sweep.empty:
+        thread_sweep = results
+    tile_sweep = results.loc[results["source_file"].str.startswith("phase3_tile_")]
+    if tile_sweep.empty:
+        tile_sweep = results
     grouped_plots = (
         ("execution_time", "computation_mean_ms", "Mean computation time (ms)",
          "Execution time by algorithm"),
@@ -230,7 +271,7 @@ def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
     for name, column, ylabel, title in grouped_plots:
         path = output_directory / f"{name}.png"
         save_grouped_plot(
-            results,
+            size_sweep,
             column,
             ylabel,
             title,
@@ -238,7 +279,7 @@ def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
         )
         outputs.append(path)
 
-    size_results = results.dropna(subset=["matrix_size"])
+    size_results = size_sweep.dropna(subset=["matrix_size"])
     if size_results["matrix_size"].nunique() < 2:
         raise ValueError("At least two square sizes are required for matrix scaling")
     size_path = output_directory / "matrix_size_scaling.png"
@@ -269,7 +310,7 @@ def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
 
     thread_path = output_directory / "thread_count_scaling.png"
     save_scaling_plot(
-        results,
+        thread_sweep,
         "thread_count",
         "parallel",
         "Standard-thread worker count",
@@ -280,7 +321,7 @@ def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
 
     tile_path = output_directory / "tile_size_comparison.png"
     save_scaling_plot(
-        results,
+        tile_sweep,
         "tile_size",
         "tiled",
         "Tile size",
