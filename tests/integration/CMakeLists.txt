@@ -1,0 +1,44 @@
+add_test(
+    NAME cli.no_arguments
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=no_arguments"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.help
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=help"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.version
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=version"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.unknown
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=unknown"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)
+
+add_test(
+    NAME cli.extra_arguments
+    COMMAND "${CMAKE_COMMAND}"
+        "-DCLI_EXECUTABLE=$<TARGET_FILE:gpuforge>"
+        "-DCLI_EXPECTED_VERSION=${PROJECT_VERSION}"
+        "-DCLI_SCENARIO=extra_arguments"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
+)

@@ -1,13 +1,13 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 0 - Environment and Git Foundation
+Phase 1 - Project Foundation
 
 ## Current task
-Complete persistent Phase 0 files and verify the specification.
+Phase 1 project documentation is complete and awaiting user review.
 
 ## Current branch
-main (repository initialized; no commit exists yet)
+feature/project-foundation
 
 ## Completed tasks
 - Inspected the workspace and development environment.
@@ -27,32 +27,110 @@ main (repository initialized; no commit exists yet)
 - Verified CMake plus Ninja C++17 compilation and execution using MSVC 19.29.30159.
 - Verified Windows SDK 10.0.19041.0 resource and manifest tools.
 - Added repository-wide Git line-ending rules in .gitattributes.
+- Verified GitHub issue tracking: issue #1 is open for Phase 1.
+- Phase 0 completion criteria verified, including initial commit, branches, remote tracking, specification, roadmap and tools.
+- Started Phase 1 using feature/project-foundation.
+- Verified commit 6b7d6a3 is synchronized on the remote feature branch and the working tree was clean.
+- Started the minimal CLI argument handling task.
+- Implemented no-argument information, --help/-h, --version/-v, unknown argument handling and extra-argument handling.
+- Verified identical CLI behavior in MSVC x64 Debug and Release builds.
+- Started GoogleTest and CTest integration for the minimal CLI foundation.
+- Integrated pinned GoogleTest v1.14.0 through CMake FetchContent.
+- Added CTest discovery and organized unit/integration test directories.
+- Refactored run_application to accept output and error streams for testability.
+- Verified 11/11 CTest tests in MSVC x64 Debug.
+- Verified 11/11 CTest tests in MSVC x64 Release.
+- Verified a production build succeeds with BUILD_TESTING=OFF.
+- Added 6 discovered GoogleTest unit cases and 5 executable-level CTest integration cases.
+- Verified commit 1c90c1a for CLI handling is the current synchronized remote commit.
+- Verified commit 3ea139e for GoogleTest and automated CLI tests is synchronized on the feature branch.
+- Recorded user-verified CTest results for commit 3ea139e: Debug 11/11 passed in 0.64 seconds; Release 11/11 passed in 0.44 seconds.
+- Removed hardcoded application versions from unit and integration test expectations.
+- Added the required nullptr sentinel to unit-test argv arrays without including it in argc.
+- Removed redundant enable_testing() after include(CTest).
+- Made integration tests report process-launch errors separately from application exit codes.
+- Added schema-v2 Debug and Release CTest presets.
+- Moved machine-specific MSVC, Ninja, and Windows SDK paths into ignored CMakeUserPresets.json.
+- Rebuilt and tested with the local MSVC presets: Debug 11/11 passed in 0.59 seconds; Release 11/11 passed in 0.50 seconds.
+- Verified BUILD_TESTING=OFF builds and runs without test targets.
+- Verified a missing integration executable produces an explicit launch-error message.
+- Added .github/workflows/ci.yml with Windows/MSVC and Linux/GCC Debug and Release matrix entries.
+- Configured push, pull request, and manual workflow-dispatch triggers with read-only repository permissions.
+- Pinned checkout and MSVC environment actions to immutable commit SHAs.
+- Validated the workflow YAML and matrix structure locally with PyYAML; VS Code diagnostics reported no errors.
+- Confirmed local CMake/CTest supports --no-tests=error.
+- Diagnosed generic local Debug configuration selecting cached MinGW because CC/CXX were unset; the stale build/debug cache was left untouched.
+- Updated CI matrix environments to set Windows CC=cl.exe/CXX=cl.exe and Linux CC=gcc/CXX=g++.
+- Added post-configure checks for both C and C++ compiler identities and versions.
+- Configured a fresh local build/ci-local-msvc-cc directory with CC/CXX set to cl.exe; CMake detected MSVC 19.29.30159.0 for both C and C++.
+- Validated the Windows MSVC and Linux GCC compiler-identity check scripts against local CMake compiler metadata.
+- Verified commit 2914274 (ci: add cross-platform build and test matrix) is synchronized on feature/project-foundation.
+- Verified GitHub Actions run 49573010406 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs.
+- Inspected the hosted-run annotation: Windows jobs warn that ilammy/msvc-dev-cmd v1.13.0 targets deprecated Node.js 20 and is being forced to Node.js 24; follow-up is still needed.
+- Observed a non-failing CMake CMP0135 FetchContent extraction-timestamp developer warning in Linux configure logs.
+- Updated README.md and added docs/BUILDING.md with current features, platform setup, verified preset commands, CLI behavior, limitations, and project-documentation links.
+- Re-ran the documented local MSVC Debug and Release commands: all 11 tests passed in each configuration (0.55 and 1.09 seconds).
+- Verified the documented MSVC Release production configuration with BUILD_TESTING=OFF; the build completed and `gpuforge --version` printed `GPUForge 0.1.0`.
 
 ## Pending tasks
-- Verify PROJECT_SPEC.md sections and roadmap phases.
-- Establish the develop branch.
-- Configure GitHub remote when a repository URL is available.
-- Create the first meaningful commit.
-- Create the initial GitHub issue and feature branch.
+- Review the Phase 1 documentation changes.
+- Investigate the hosted MSVC action Node.js deprecation annotation; it did not fail the CI run.
+- Consider addressing the non-blocking CMake CMP0135 FetchContent warning in a separate focused change.
 
 ## Build status
-Verified: a minimal C++17 program compiled and ran with MSVC 19.29.30159.0 through both direct `cl.exe` and CMake/Ninja. No GPUForge application code exists yet.
+Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
+Phase 1 foundation verified: CMake configured and built the `msvc-x64-debug` preset with MSVC/Ninja. The `gpuforge.exe` executable ran successfully and printed `GPUForge 0.1.0`.
+CLI implementation verified in both Debug and Release configurations. Exit code 0 was returned for normal, help and version scenarios; exit code 2 was returned for unknown and extra arguments.
+GoogleTest and CTest are integrated. MSVC x64 Debug and Release builds pass all 11 discovered tests.
+The production-only Release build succeeded with BUILD_TESTING=OFF and ran `gpuforge --version`.
+After preset and test-maintenance improvements, local MSVC Debug and Release rebuilds succeeded and all 11 tests passed in each configuration.
+The production-only target list contains only `gpuforge` and `gpuforge-core`; `gpuforge --version` runs successfully.
+Commit 3ea139e is the synchronized automated-testing milestone. User-verified results were Debug 11/11 passed (0.64 seconds) and Release 11/11 passed (0.44 seconds).
+Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 passed Windows/MSVC Debug, Windows/MSVC Release, Ubuntu/GCC Debug, and Ubuntu/GCC Release.
+The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
+The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 
 ## Test status
-Not applicable: application code and tests have not been created.
+Automated unit and integration tests are implemented and executed.
+CLI scenario verification passed:
+- no arguments: exit 0
+- --help and -h: exit 0
+- --version and -v: exit 0
+- unknown argument: exit 2
+- extra arguments: exit 2
+CTest results:
+- Debug: 11 passed, 0 failed, 0 skipped, 0.64 seconds (user-verified on commit 3ea139e)
+- Release: 11 passed, 0 failed, 0 skipped, 0.44 seconds (user-verified on commit 3ea139e)
+- Breakdown: 6 GoogleTest unit tests plus 5 executable-level CTest integration tests
+- Missing-executable simulation: test script reports a process-launch error and exits 1.
+- Hosted CI run 49573010406: all four matrix jobs passed; each job builds and runs CTest with zero-tests treated as an error.
+- Current local MSVC verification: Debug 11/11 passed (0.55 seconds); Release 11/11 passed (1.09 seconds).
+- Current local production verification: Release configured and built with BUILD_TESTING=OFF; `gpuforge --version` printed `GPUForge 0.1.0`.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- No GitHub remote has been configured.
+- Hosted CI succeeds in all four configurations. The Windows action's Node.js deprecation annotation remains to be investigated.
+- Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
+- The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 
 ## Important technical decisions
-- Use a separate Git repository inside C:\Users\heran\Downloads\project instead of modifying the user's home-directory repository.
+- Use a separate Git repository inside the project directory instead of modifying the user's home-directory repository.
 - Keep OpenCL optional so CPU-only builds remain possible.
 - Use the master specification and roadmap as persistent project instructions.
 - Use the complete Visual Studio 2019 MSVC toolchain as the primary verified Windows compiler.
 - Use CMake, Ninja, and Windows SDK 10.0.19041.0 for the initial native toolchain.
+- Use CMake's PROJECT_VERSION as the single source of the application version.
+- Use exit code 0 for success and 2 for command-line usage errors.
+- Keep argument parsing in the core module and leave main.cpp as the process entry point.
+- Use GoogleTest v1.14.0 with a verified SHA-256 pin and CMake FetchContent.
+- Use BUILD_TESTING to omit test targets from production builds.
+- Separate core stream tests from executable-level process tests.
+- Keep shared build/test presets in CMakePresets.json; keep machine-specific paths in ignored CMakeUserPresets.json.
+- Pin CI actions to immutable commit SHAs and grant only contents: read permissions.
+- Use CTest's --no-tests=error so a successful CI test step requires discovered tests.
+- Set CC/CXX before configuring each fresh CI runner build directory so an alternate compiler earlier on PATH cannot be cached accidentally.
 
 ## Next action
-Verify the persistent files, then guide the user through establishing main/develop and the initial commit.
+Review README.md, docs/BUILDING.md, and PROGRESS.md. Suggested atomic commit: `docs: document project setup and build workflow`. Do not commit or push without user approval. Phase 2, workloads, OpenCL, benchmarks, frontend, release automation, and deployment have not started.
