@@ -14,7 +14,8 @@ matrix storage.
   and Ninja.
 - A reusable `gpuforge::cpu::Matrix` type with contiguous row-major `float`
   storage and checked element access.
-- Naive `i-j-k`, cache-aware `i-k-j`, and tiled matrix multiplication variants.
+- Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
+  multiplication variants.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - Explicit handling of unknown and extra arguments, with usage errors written
   to standard error and exit code `2`.
@@ -63,8 +64,8 @@ arguments return `2`.
 
 ## Scope and roadmap
 
-Naive, cache-aware, and tiled CPU matrix multiplication are implemented;
-multithreaded, OpenMP, and SIMD variants are still planned for Phase 2. OpenCL
+Naive, cache-aware, tiled, and multithreaded CPU matrix multiplication are
+implemented; OpenMP and SIMD variants are still planned for Phase 2. OpenCL
 kernel execution, GPU acceleration, benchmarking, result export, and frontend
 functionality are not implemented, and no performance results are claimed.
 See the [roadmap](ROADMAP.md) for the full sequence.

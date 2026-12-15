@@ -9,6 +9,7 @@ namespace {
 using gpuforge::cpu::Matrix;
 using gpuforge::cpu::multiply_ikj;
 using gpuforge::cpu::multiply_naive;
+using gpuforge::cpu::multiply_parallel;
 using gpuforge::cpu::multiply_tiled;
 
 Matrix known_lhs() {
@@ -87,6 +88,45 @@ TEST(MatrixMultiplicationTest, RejectsZeroTileSize) {
     const Matrix rhs(2, 2);
 
     EXPECT_THROW(multiply_tiled(lhs, rhs, 0), std::invalid_argument);
+}
+
+TEST(MatrixMultiplicationTest, ParallelMultiplicationDistributesUnevenRows) {
+    Matrix lhs(7, 5);
+    Matrix rhs(5, 3);
+
+    for (std::size_t row = 0; row < lhs.rows(); ++row) {
+        for (std::size_t col = 0; col < lhs.cols(); ++col) {
+            lhs(row, col) = static_cast<float>(static_cast<int>(row * 3 + col) - 7);
+        }
+    }
+    for (std::size_t row = 0; row < rhs.rows(); ++row) {
+        for (std::size_t col = 0; col < rhs.cols(); ++col) {
+            rhs(row, col) = static_cast<float>(static_cast<int>(row + col * 2) - 2);
+        }
+    }
+
+    const Matrix reference = multiply_naive(lhs, rhs);
+    const Matrix parallel = multiply_parallel(lhs, rhs, 3);
+
+    ASSERT_EQ(parallel.rows(), reference.rows());
+    ASSERT_EQ(parallel.cols(), reference.cols());
+    for (std::size_t index = 0; index < parallel.size(); ++index) {
+        EXPECT_FLOAT_EQ(parallel.data()[index], reference.data()[index]);
+    }
+}
+
+TEST(MatrixMultiplicationTest, CapsParallelWorkersAtOutputRows) {
+    const Matrix lhs = known_lhs();
+    const Matrix rhs = known_rhs();
+
+    expect_known_product(multiply_parallel(lhs, rhs, 20));
+}
+
+TEST(MatrixMultiplicationTest, RejectsZeroThreadCount) {
+    const Matrix lhs(2, 2);
+    const Matrix rhs(2, 2);
+
+    EXPECT_THROW(multiply_parallel(lhs, rhs, 0), std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, RejectsIncompatibleDimensions) {

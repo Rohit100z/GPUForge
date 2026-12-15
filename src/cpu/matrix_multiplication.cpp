@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <thread>
+#include <vector>
 
 namespace gpuforge::cpu {
 namespace {
@@ -11,6 +13,45 @@ void validate_compatible_dimensions(const Matrix& lhs, const Matrix& rhs) {
         throw std::invalid_argument("Matrix dimensions are incompatible for multiplication");
     }
 }
+
+void multiply_ikj_rows(const float* lhs_data, const float* rhs_data, float* result_data,
+                      std::size_t inner_size, std::size_t result_cols,
+                      std::size_t row_begin, std::size_t row_end) {
+    for (std::size_t row = row_begin; row < row_end; ++row) {
+        const std::size_t result_row_offset = row * result_cols;
+        for (std::size_t inner = 0; inner < inner_size; ++inner) {
+            const float lhs_value = lhs_data[row * inner_size + inner];
+            const std::size_t rhs_row_offset = inner * result_cols;
+            for (std::size_t col = 0; col < result_cols; ++col) {
+                result_data[result_row_offset + col] +=
+                    lhs_value * rhs_data[rhs_row_offset + col];
+            }
+        }
+    }
+}
+
+class ThreadJoiner {
+public:
+    explicit ThreadJoiner(std::vector<std::thread>& threads) : threads_(threads) {}
+
+    ~ThreadJoiner() {
+        join_all();
+    }
+
+    void join_all() {
+        for (std::thread& thread : threads_) {
+            if (thread.joinable()) {
+                thread.join();
+            }
+        }
+    }
+
+    ThreadJoiner(const ThreadJoiner&) = delete;
+    ThreadJoiner& operator=(const ThreadJoiner&) = delete;
+
+private:
+    std::vector<std::thread>& threads_;
+};
 
 } // namespace
 
@@ -58,18 +99,50 @@ Matrix multiply_ikj(const Matrix& lhs, const Matrix& rhs) {
     const float* rhs_data = rhs.data();
     float* result_data = result.data();
 
-    for (std::size_t row = 0; row < lhs.rows(); ++row) {
-        const std::size_t result_row_offset = row * result_cols;
-        for (std::size_t inner = 0; inner < inner_size; ++inner) {
-            const float lhs_value = lhs_data[row * inner_size + inner];
-            const std::size_t rhs_row_offset = inner * result_cols;
-            for (std::size_t col = 0; col < result_cols; ++col) {
-                result_data[result_row_offset + col] +=
-                    lhs_value * rhs_data[rhs_row_offset + col];
-            }
-        }
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
+                      lhs.rows());
+
+    return result;
+}
+
+Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t thread_count) {
+    if (thread_count == 0) {
+        throw std::invalid_argument("Matrix multiplication thread count must be greater than zero");
     }
 
+    validate_compatible_dimensions(lhs, rhs);
+
+    Matrix result(lhs.rows(), rhs.cols());
+    const std::size_t inner_size = lhs.cols();
+    const std::size_t result_cols = rhs.cols();
+
+    if (inner_size == 0 || result.empty()) {
+        return result;
+    }
+
+    const float* lhs_data = lhs.data();
+    const float* rhs_data = rhs.data();
+    float* result_data = result.data();
+    const std::size_t worker_count = std::min(thread_count, lhs.rows());
+    const std::size_t rows_per_worker = lhs.rows() / worker_count;
+    const std::size_t extra_rows = lhs.rows() % worker_count;
+
+    std::vector<std::thread> threads;
+    threads.reserve(worker_count);
+    ThreadJoiner joiner(threads);
+
+    std::size_t row_begin = 0;
+    for (std::size_t worker = 0; worker < worker_count; ++worker) {
+        const std::size_t row_count = rows_per_worker + (worker < extra_rows ? 1 : 0);
+        const std::size_t row_end = row_begin + row_count;
+        threads.emplace_back([=] {
+            multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols,
+                              row_begin, row_end);
+        });
+        row_begin = row_end;
+    }
+
+    joiner.join_all();
     return result;
 }
 

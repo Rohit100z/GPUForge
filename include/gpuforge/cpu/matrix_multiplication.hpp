@@ -7,5 +7,6 @@ namespace gpuforge::cpu {
 Matrix multiply_naive(const Matrix& lhs, const Matrix& rhs);
 Matrix multiply_ikj(const Matrix& lhs, const Matrix& rhs);
 Matrix multiply_tiled(const Matrix& lhs, const Matrix& rhs, std::size_t tile_size);
+Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t thread_count);
 
 } // namespace gpuforge::cpu

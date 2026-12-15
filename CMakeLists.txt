@@ -12,6 +12,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 add_library(gpuforge-core
     src/core/application.cpp
     src/cpu/matrix.cpp
@@ -22,6 +24,8 @@ target_include_directories(gpuforge-core
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+target_link_libraries(gpuforge-core PUBLIC Threads::Threads)
 
 target_compile_features(gpuforge-core PUBLIC cxx_std_17)
 target_compile_definitions(gpuforge-core
