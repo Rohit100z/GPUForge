@@ -4,7 +4,7 @@
 Phase 1 - Project Foundation
 
 ## Current task
-Implement and verify minimal CLI argument handling on feature/project-foundation.
+Integrate GoogleTest and CTest, add unit and integration tests, and verify Debug/Release builds.
 
 ## Current branch
 feature/project-foundation
@@ -34,32 +34,56 @@ feature/project-foundation
 - Started the minimal CLI argument handling task.
 - Implemented no-argument information, --help/-h, --version/-v, unknown argument handling and extra-argument handling.
 - Verified identical CLI behavior in MSVC x64 Debug and Release builds.
+- Started GoogleTest and CTest integration for the minimal CLI foundation.
+- Integrated pinned GoogleTest v1.14.0 through CMake FetchContent.
+- Added CTest discovery and organized unit/integration test directories.
+- Refactored run_application to accept output and error streams for testability.
+- Verified 11/11 CTest tests in MSVC x64 Debug.
+- Verified 11/11 CTest tests in MSVC x64 Release.
+- Verified a production build succeeds with BUILD_TESTING=OFF.
+- Added 6 discovered GoogleTest unit cases and 5 executable-level CTest integration cases.
+- Verified commit 1c90c1a for CLI handling is the current synchronized remote commit.
+- Removed hardcoded application versions from unit and integration test expectations.
+- Added the required nullptr sentinel to unit-test argv arrays without including it in argc.
+- Removed redundant enable_testing() after include(CTest).
+- Made integration tests report process-launch errors separately from application exit codes.
+- Added schema-v2 Debug and Release CTest presets.
+- Moved machine-specific MSVC, Ninja, and Windows SDK paths into ignored CMakeUserPresets.json.
+- Rebuilt and tested with the local MSVC presets: Debug 11/11 passed in 0.59 seconds; Release 11/11 passed in 0.50 seconds.
+- Verified BUILD_TESTING=OFF builds and runs without test targets.
+- Verified a missing integration executable produces an explicit launch-error message.
 
 ## Pending tasks
-- Configure GoogleTest and CTest.
-- Add an initial smoke test.
 - Configure basic GitHub Actions CI.
-- Implement the CPU-only CLI foundation.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
 Phase 1 foundation verified: CMake configured and built the `msvc-x64-debug` preset with MSVC/Ninja. The `gpuforge.exe` executable ran successfully and printed `GPUForge 0.1.0`.
 CLI implementation verified in both Debug and Release configurations. Exit code 0 was returned for normal, help and version scenarios; exit code 2 was returned for unknown and extra arguments.
+GoogleTest and CTest are integrated. MSVC x64 Debug and Release builds pass all 11 discovered tests.
+The production-only Release build succeeded with BUILD_TESTING=OFF and ran `gpuforge --version`.
+After preset and test-maintenance improvements, local MSVC Debug and Release rebuilds succeeded and all 11 tests passed in each configuration.
+The production-only target list contains only `gpuforge` and `gpuforge-core`; `gpuforge --version` runs successfully.
 
 ## Test status
-No automated tests have been added yet. A direct executable startup check passed for the minimal foundation.
+Automated unit and integration tests are implemented and executed.
 CLI scenario verification passed:
 - no arguments: exit 0
 - --help and -h: exit 0
 - --version and -v: exit 0
 - unknown argument: exit 2
 - extra arguments: exit 2
+CTest results:
+- Debug: 11 passed, 0 failed, 0 skipped, 0.59 seconds (latest verification)
+- Release: 11 passed, 0 failed, 0 skipped, 0.50 seconds (latest verification)
+- Breakdown: 6 GoogleTest unit tests plus 5 executable-level CTest integration tests
+- Missing-executable simulation: test script reports a process-launch error and exits 1.
 
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - OpenCL loader and a platform were detected; one Intel Arc OpenCL GPU device is visible, but kernel execution has not yet been tested.
-- Automated tests and CI have not been added yet.
+- GitHub Actions CI is intentionally deferred to a separate Phase 1 task.
 
 ## Important technical decisions
 - Use a separate Git repository inside C:\Users\heran\Downloads\project instead of modifying the user's home-directory repository.
@@ -70,6 +94,10 @@ CLI scenario verification passed:
 - Use CMake's PROJECT_VERSION as the single source of the application version.
 - Use exit code 0 for success and 2 for command-line usage errors.
 - Keep argument parsing in the core module and leave main.cpp as the process entry point.
+- Use GoogleTest v1.14.0 with a verified SHA-256 pin and CMake FetchContent.
+- Use BUILD_TESTING to omit test targets from production builds.
+- Separate core stream tests from executable-level process tests.
+- Keep shared build/test presets in CMakePresets.json; keep machine-specific paths in ignored CMakeUserPresets.json.
 
 ## Next action
-Review the CLI implementation and wait for confirmation before staging or committing. No CPU workload, OpenCL, benchmark or frontend work has started.
+Review these test and preset improvements, then confirm before staging or committing. No GitHub Actions, Phase 2, CPU workloads, OpenCL, benchmarks or frontend work has started.

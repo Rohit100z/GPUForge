@@ -1,0 +1,15 @@
+add_executable(gpuforge-unit-tests application_test.cpp)
+
+target_compile_definitions(gpuforge-unit-tests
+    PRIVATE
+        GPUFORGE_TEST_VERSION="${PROJECT_VERSION}"
+)
+
+target_link_libraries(gpuforge-unit-tests
+    PRIVATE
+        gpuforge-core
+        GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(gpuforge-unit-tests)
