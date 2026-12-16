@@ -54,9 +54,27 @@ global-size bounds check.
 
 `kernels/opencl/matmul_naive.cl` maps row and column work-items to output
 matrix elements. It supports rectangular matrices and has bounds checks for
-non-divisible global sizes. The implementation is intentionally the naive GPU
-kernel from Phase 4; tiled local-memory and advanced work-group tuning belong
-to Phase 5.
+non-divisible global sizes.
+
+`matmul_tiled.cl` assigns one output to each work-item. Neighboring columns
+access adjacent floats, allowing coalesced loads. A T by T work-group shares
+two local tiles (8T² bytes) and each work-item keeps a private accumulator.
+Edge lanes load zero for missing inputs. Every lane reaches both barriers,
+one before consuming shared values and one before reusing their storage.
+Only valid lanes write results.
+
+For a full tile step, 2T³ operations use 8T² logical input bytes, or T/4
+FLOP per input byte, excluding output stores and caches. Reuse can relieve
+global bandwidth pressure. Compute units execute groups of work-items in
+parallel, often using SIMD lanes. Padded lanes can waste work, and barriers,
+local storage and larger groups can limit the number of groups resident at
+once. Timing alone cannot establish occupancy or the limiting resource.
+
+The runtime checks dimensions, work-group limits and local memory. Explicit
+tiles must be supported. Tuning tries 8, 16 and 32, skips unsupported choices
+and minimizes the validated median kernel time. Buffer reuse retains capacity
+while writing fresh inputs on every invocation. Disable it with
+`--reuse-buffers off`.
 
 Zero output dimensions and zero inner dimensions are handled in C++ without
 launching an invalid kernel. Incompatible dimensions throw
@@ -76,21 +94,25 @@ is available. It does not silently run the CPU implementation.
 
 ## Timing boundaries
 
-For OpenCL matrix operations:
+The profiling queue supplies nanosecond timestamps. Each device interval is
+[command end minus command start](https://github.com/KhronosGroup/OpenCL-Headers/blob/main/CL/cl.h)
+(`0x1283` minus `0x1282` as timestamp selectors). The two writes are summed.
+The kernel and read are separate events queried after completion. Queue
+waiting is excluded. Failed queries and reversed timestamps raise errors.
 
-- Host-to-device timing uses profiled buffer-write events.
-- Kernel timing uses a monotonic clock around kernel enqueue plus queue
-  synchronization; this is reported separately from host/device transfers.
-- Device-to-host timing uses a profiled buffer-read event.
-- End-to-end timing uses `std::chrono::steady_clock` and includes backend
-  execution boundaries implemented around the complete operation.
-- Initialization and program compilation are reported separately when the
-  benchmark engine includes initialization metadata.
+The host operation clock covers output allocation, buffer handling, transfers,
+dispatch, synchronization and profiling. A separate invocation measures
+end-to-end time including seeded input generation. Do not add those two
+durations. Initialization and compilation are reported separately. Cached
+build costs describe program creation and may appear in multiple rows.
+Tuning time includes candidate validation, warmups and measurements.
 
-Warmups precede repetitions. Numerical validation runs before performance
-results are published. Failures suppress GFLOPS and speedup for that result.
+See [Phase 5 measurements](BENCHMARKING.md#phase-5-gpu-optimization).
+The historical Phase 4 kernel timer included host dispatch and synchronization.
+Its transfer event selectors measured queue latency, so exclude those fields
+from transfer comparisons.
 
-## Recorded Release benchmarks
+## Historical Phase 4 Release benchmarks
 
 The following actual Release measurements use MSVC 19.29.30159.0, seed 5489,
 one warmup, five repetitions, and square float32 matrices:
@@ -117,9 +139,8 @@ are in `benchmarks/plots/phase4_cpu_vs_opencl_time.png` and
 
 OpenCL tests execute real GPU kernels when a GPU runtime/device is available.
 When `GPUFORGE_ENABLE_OPENCL=OFF`, when no loader is present, or when no GPU
-device is enumerated, four GPU-dependent tests are explicitly skipped. Hosted
+device is enumerated, seven GPU-dependent tests are explicitly skipped. Hosted
 CI must not assume a GPU.
 
 The backend does not provide OpenCL 1.1-only compatibility guarantees beyond
-the APIs implemented dynamically. Formal buffer reuse, kernel tiling, local
-memory, and advanced work-group tuning are Phase 5 work.
+the APIs implemented dynamically.

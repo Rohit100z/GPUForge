@@ -101,4 +101,26 @@ TEST(ApplicationTest, ExtraArguments) {
               "Run 'gpuforge --help' for usage.\n");
 }
 
+TEST(ApplicationTest, RejectsInvalidOpenClBufferReuseSetting) {
+    CliOutput streams;
+    const int exit_code = run_application(
+        streams, {"benchmark", "--reuse-buffers", "sometimes"});
+
+    EXPECT_EQ(exit_code, 2);
+    EXPECT_TRUE(streams.output.str().empty());
+    EXPECT_EQ(streams.error.str(),
+              "Error: --reuse-buffers must be on or off.\n");
+}
+
+TEST(ApplicationTest, RejectsWorkgroupTuningWithoutOpenClAlgorithm) {
+    CliOutput streams;
+    const int exit_code = run_application(
+        streams, {"benchmark", "--backend", "cpu", "--tune-workgroup"});
+
+    EXPECT_EQ(exit_code, 2);
+    EXPECT_TRUE(streams.output.str().empty());
+    EXPECT_EQ(streams.error.str(),
+              "Error: --tune-workgroup requires an OpenCL algorithm.\n");
+}
+
 } // namespace

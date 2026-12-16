@@ -32,6 +32,23 @@ std::string read_file(const std::filesystem::path& path) {
                        std::istreambuf_iterator<char>());
 }
 
+std::size_t csv_field_count(const std::string& line) {
+    std::size_t fields = 1;
+    bool quoted = false;
+    for (std::size_t index = 0; index < line.size(); ++index) {
+        if (line[index] == '"') {
+            if (quoted && index + 1 < line.size() && line[index + 1] == '"') {
+                ++index;
+            } else {
+                quoted = !quoted;
+            }
+        } else if (line[index] == ',' && !quoted) {
+            ++fields;
+        }
+    }
+    return fields;
+}
+
 class FixedComputationTimer final : public gpuforge::benchmark::ComputationTimer {
 public:
     void start() override {
@@ -103,7 +120,7 @@ TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
         gpuforge::benchmark::run_benchmark(small_options(),
                                            gpuforge::benchmark::all_algorithms());
 
-    ASSERT_EQ(report.results.size(), 7U);
+    ASSERT_EQ(report.results.size(), 8U);
     ASSERT_EQ(report.results.front().algorithm, gpuforge::benchmark::Algorithm::naive);
     for (const auto& result : report.results) {
         if (!result.available) {
@@ -117,8 +134,14 @@ TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
         EXPECT_GT(result.computation.mean, 0.0);
         EXPECT_GT(result.end_to_end.mean, 0.0);
         EXPECT_GT(result.gflops, 0.0);
-        EXPECT_GT(result.speedup, 0.0);
-        EXPECT_TRUE(result.speedup_available);
+        if (result.algorithm == gpuforge::benchmark::Algorithm::opencl ||
+            result.algorithm == gpuforge::benchmark::Algorithm::opencl_tiled) {
+            EXPECT_FALSE(result.speedup_available);
+            EXPECT_TRUE(result.opencl_kernel_speedup_available);
+        } else {
+            EXPECT_GT(result.speedup, 0.0);
+            EXPECT_TRUE(result.speedup_available);
+        }
     }
 }
 
@@ -130,6 +153,58 @@ TEST(BenchmarkRunnerTest, IncludesNaiveBaselineForSingleOptimizedSelection) {
     EXPECT_EQ(report.results[0].algorithm, gpuforge::benchmark::Algorithm::naive);
     EXPECT_EQ(report.results[1].algorithm, gpuforge::benchmark::Algorithm::tiled);
     EXPECT_TRUE(report.results[1].validation.passed);
+}
+
+TEST(BenchmarkRunnerTest, ValidatesTiledOpenClAgainstCpuAndNaiveGpu) {
+    if (!gpuforge::gpu::opencl_available()) {
+        GTEST_SKIP() << "OpenCL GPU execution is unavailable";
+    }
+
+    auto options = small_options();
+    options.tile_size = 8;
+    options.repetitions = 3;
+    const auto report = gpuforge::benchmark::run_benchmark(
+        options, {gpuforge::benchmark::Algorithm::opencl_tiled});
+
+    ASSERT_EQ(report.results.size(), 3U);
+    const auto& naive_gpu = report.results[1];
+    const auto& tiled_gpu = report.results[2];
+    EXPECT_EQ(naive_gpu.algorithm, gpuforge::benchmark::Algorithm::opencl);
+    EXPECT_EQ(tiled_gpu.algorithm, gpuforge::benchmark::Algorithm::opencl_tiled);
+    ASSERT_TRUE(tiled_gpu.validation.passed) << tiled_gpu.validation.message;
+    EXPECT_TRUE(tiled_gpu.gpu_reference_validation.passed)
+        << tiled_gpu.gpu_reference_validation.message;
+    EXPECT_TRUE(tiled_gpu.performance_measured);
+    EXPECT_EQ(tiled_gpu.gpu_tile_size, 8U);
+    EXPECT_TRUE(tiled_gpu.opencl_kernel_speedup_available);
+    EXPECT_TRUE(tiled_gpu.opencl_end_to_end_speedup_available);
+    ASSERT_TRUE(tiled_gpu.opencl_vs_fastest_cpu_speedup_available);
+    EXPECT_DOUBLE_EQ(tiled_gpu.opencl_vs_fastest_cpu_speedup,
+                     report.results.front().end_to_end.median / tiled_gpu.end_to_end.median);
+    EXPECT_TRUE(tiled_gpu.gpu_buffers_reused);
+    EXPECT_DOUBLE_EQ(tiled_gpu.tuning_milliseconds, 0.0);
+}
+
+TEST(BenchmarkRunnerTest, SelectsSupportedOpenClTileDuringBoundedTuning) {
+    if (!gpuforge::gpu::opencl_available()) {
+        GTEST_SKIP() << "OpenCL GPU execution is unavailable";
+    }
+
+    auto options = small_options();
+    options.tune_opencl_workgroup = true;
+    const auto report = gpuforge::benchmark::run_benchmark(
+        options, {gpuforge::benchmark::Algorithm::opencl_tiled});
+
+    ASSERT_EQ(report.results.size(), 3U);
+    const auto& result = report.results.back();
+    ASSERT_TRUE(result.validation.passed) << result.validation.message;
+    ASSERT_TRUE(result.gpu_reference_validation.passed)
+        << result.gpu_reference_validation.message;
+    EXPECT_TRUE(result.gpu_tile_size == 8U || result.gpu_tile_size == 16U ||
+                result.gpu_tile_size == 32U);
+    EXPECT_GT(result.tuning_milliseconds, 0.0);
+    EXPECT_EQ(result.gpu_local_work_rows, result.gpu_tile_size);
+    EXPECT_EQ(result.gpu_local_work_cols, result.gpu_tile_size);
 }
 
 TEST(BenchmarkRunnerTest, AcceptsAnInjectedComputationTimer) {
@@ -207,13 +282,20 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
 
     const std::string json = read_file(json_path);
     const std::string csv = read_file(csv_path);
-    EXPECT_NE(json.find("\"schema_version\": 2"), std::string::npos);
+    EXPECT_NE(json.find("\"schema_version\": 3"), std::string::npos);
     EXPECT_NE(json.find("\"cpu_model\": \"Test \\\"CPU\\\"\""), std::string::npos);
     EXPECT_NE(json.find("\"validation\": {\"status\":\"passed\""), std::string::npos);
     EXPECT_NE(json.find("\"speedup\":null"), std::string::npos);
     EXPECT_NE(csv.find("schema_version,timestamp_utc,gpuforge_version"), std::string::npos);
     EXPECT_NE(csv.find("\"Test \"\"CPU\"\"\""), std::string::npos);
     EXPECT_NE(csv.find(",\"passed\","), std::string::npos);
+    const std::size_t header_end = csv.find('\n');
+    ASSERT_NE(header_end, std::string::npos);
+    const std::size_t row_end = csv.find('\n', header_end + 1);
+    ASSERT_NE(row_end, std::string::npos);
+    EXPECT_EQ(csv_field_count(csv.substr(0, header_end)),
+              csv_field_count(csv.substr(header_end + 1,
+                                         row_end - header_end - 1)));
 
     std::filesystem::remove(json_path);
     std::filesystem::remove(csv_path);

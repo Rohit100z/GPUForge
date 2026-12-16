@@ -5,7 +5,7 @@
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
 compare CPU and GPU implementations of computational workloads. The current
-implementation includes a native CPU matrix engine, a reusable benchmark and
+implementation includes CPU and OpenCL matrix engines, a reusable benchmark and
 numerical-validation library, and versioned result exports.
 
 ## Current implementation
@@ -17,12 +17,12 @@ numerical-validation library, and versioned result exports.
 - Naive `i-j-k`, cache-aware `i-k-j`, tiled, and multithreaded matrix
   multiplication variants, with optional OpenMP and SSE2 SIMD backends when
   supported.
-- A CPU benchmarking engine with deterministic inputs, warmups, repeated
+- A benchmarking engine with deterministic inputs, warmups, repeated
   measurements, timing statistics, GFLOPS, validated speedups, and CSV/JSON
   output.
 - An optional dynamic OpenCL backend for Intel/portable GPU runtimes, with
-  vector-add and naive rectangular matrix kernels, RAII resource management,
-  profiling boundaries, and explicit unavailable behavior.
+  vector addition, naive and tiled rectangular matrix kernels, event profiling,
+  reusable buffers and optional work-group tuning.
 - Numerical validation of each algorithm against the naive reference before
   performance data is reported.
 - Python scripts that generate seven visualizations from exported,
@@ -30,11 +30,11 @@ numerical-validation library, and versioned result exports.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - CLI commands for build/hardware information, workload/backend listings, and
   configurable matrix benchmarks.
-- 62 CTest cases covering the C++ APIs and executable-level CLI behavior.
+- 71 CTest cases covering the C++ APIs and executable-level CLI behavior.
 - A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
   Debug and Release.
 
-Phase 3 measurements and methodology are documented in
+CPU and GPU measurements and methodology are documented in
 [docs/BENCHMARKING.md](docs/BENCHMARKING.md); the generated result data and
 plots are in [benchmarks/data/](benchmarks/data/) and
 [benchmarks/plots/](benchmarks/plots/).
@@ -89,12 +89,11 @@ gpuforge benchmark --workload matmul --backend cpu --size 512 --algorithm all --
 
 ## Scope and roadmap
 
-CPU matrix multiplication, numerical validation, benchmarking, CSV/JSON
-export, and plots from actual CPU measurements are implemented. The included
-measurements describe one Windows/MSVC laptop and are not universal
-performance claims. Advanced GPU optimization and frontend functionality are
-not implemented. See the [roadmap](ROADMAP.md)
-for the full sequence.
+[Phase 5](docs/BENCHMARKING.md#phase-5-gpu-optimization) compares naive and
+tiled kernels, buffer reuse and optimized CPU variants on one Intel Arc laptop.
+Run `gpuforge benchmark --workload matmul --algorithm all --size 512 --tile-size 16`
+for a matched comparison. Use `--backend opencl --algorithm opencl-tiled
+--tune-workgroup` for device-specific tile selection. See the [roadmap](ROADMAP.md).
 
 ## Project documentation
 

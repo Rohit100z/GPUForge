@@ -1,9 +1,8 @@
-# CPU Benchmarking and Numerical Validation
+# Benchmarking and Numerical Validation
 
-GPUForge provides a reusable benchmark engine for the six CPU matrix
+GPUForge provides a reusable benchmark engine for six CPU and two OpenCL matrix
 multiplication implementations. It validates each result against the naive
-reference before publishing timing, throughput, or speedup. This phase does
-not execute GPU workloads or claim GPU acceleration.
+reference before publishing timing, throughput, or speedup.
 
 ## Run a benchmark
 
@@ -23,8 +22,9 @@ Use the Linux executable path `./build/release/gpuforge` with the same
 arguments. `--size N` is mutually exclusive with the complete
 `--rows M --inner K --cols N` set.
 
-Available algorithms are `naive`, `ikj`, `tiled`, `parallel`, `openmp`, and
-`simd`; `--algorithm all` requests every one. `--threads` controls the
+Available algorithms are `naive`, `ikj`, `tiled`, `parallel`, `openmp`,
+`simd`, `opencl` and `opencl-tiled`. Use `--algorithm all` for the mixed
+comparison or add `--backend opencl` for the GPU pair and naive CPU baseline. `--threads` controls the
 standard-thread and OpenMP implementations, and `--tile-size` configures the
 tiled implementation. `--seed` selects deterministic inputs. Warmups and
 measured repetitions are controlled by `--warmups` and `--repetitions`.
@@ -41,13 +41,12 @@ timing its portable fallback under an optimized-backend label.
 
 - Inputs are generated deterministically from the configured seed using
   `std::mt19937`; algorithms in one report use identical matrices.
-- The default timer uses the monotonic `std::chrono::steady_clock`. A
-  computation timer interface is injectable for future device-event timing,
-  but GPU event timing is not implemented.
+- Host timings use `std::chrono::steady_clock`. OpenCL computation and
+  transfer timings use [device events](OPENCL.md#timing-boundaries).
 - Validation is performed before timed repetitions. Each measured result is
   consumed after its timed interval to prevent the computation from being
   optimized away.
-- Computation time includes matrix multiplication and output allocation. It
+- CPU computation time includes matrix multiplication and output allocation. It
   excludes input generation, numerical validation, and result-checksum
   consumption.
 - End-to-end time includes input generation and multiplication. Input
@@ -69,7 +68,9 @@ and environment; do not infer universal performance from this laptop's data.
 
 ## Result schema
 
-Exports identify the data with `schema_version: 1` for the Phase 3 CPU
+Current exports use schema 3 with GPU device limits, launch geometry,
+buffer reuse, compilation and tuning costs, operation timing and separate
+speedup ratios. Older exports identify the data with `schema_version: 1` for the Phase 3 CPU
 schema or `schema_version: 2` for CPU/OpenCL exports. Phase 4 OpenCL rows add
 host-to-device, kernel, and device-to-host mean timing fields.
 
@@ -182,8 +183,8 @@ with Phase 3's earlier 1024 SIMD result: the runs used separate timing
 sessions and system conditions. The 1024 SIMD result was rechecked in the
 Phase 4 final Release run as 297.775 ms.
 
-The iGPU shares system memory. The host-to-device and device-to-host exports
-are shared-memory operation measurements, not discrete PCIe transfer costs.
+The Phase 4 transfer fields measured queue delay and are unsuitable for transfer comparisons.
+The iGPU shares system memory, so there is no discrete PCIe transfer here.
 The OpenCL result schema separates these fields from kernel timing and
 end-to-end timing.
 
@@ -195,8 +196,120 @@ repetition count, and output files. Preserve the raw exports alongside any
 plots. Separate runs can vary due to the system state even with deterministic
 input data.
 
-The current engine benchmarks CPU matrix multiplication only. It does not
-provide GPU execution, device transfers, GPU event timing, formal performance
-regression thresholds, or a statistical comparison across multiple machines.
+There are no formal regression thresholds or multi-machine comparisons.
 OpenMP and SSE2 rows are included only when those actual implementations are
 available in the build.
+
+## Phase 5 GPU optimization
+
+The 17 [report pairs](../benchmarks/data/) were measured on Windows with a
+Core Ultra 7 155H and integrated Intel Arc Graphics, driver 32.0.101.8860,
+OpenCL 3.0. Build `0be22de` used MSVC 19.29.30159.0 x64 Release
+(`/O2 /Ob2 /DNDEBUG`). All runs used FP32, seed 5489 and one requested
+CPU worker. The CPU comparison covers six algorithms including SSE2. It
+does not establish a speedup over a fully threaded CPU or a tuned BLAS.
+
+The original Phase 5 exports from `b16da4e` timed queue delay. All GPU
+results below use corrected [event boundaries](OPENCL.md#timing-boundaries).
+Each report includes matching CPU baselines. Timing comparisons use medians
+from the same report. Kernel speedup divides naive GPU time by tiled GPU time.
+End-to-end speedup divides the lowest CPU median by the tiled GPU median.
+The CPU-only computation speedup field still compares means.
+
+### Size sweep
+
+The `phase5_cpu_size_*` reports include both GPU kernels at the default
+tile setting of 32 for tiled multiplication. One warmup preceded five
+repetitions. All times below are medians in milliseconds from JSON.
+
+| N | Naive kernel | Tiled kernel | Kernel speedup | Naive CPU total | Best CPU total | Naive GPU total | Tiled GPU total | Best CPU / tiled GPU |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 0.0701 | 0.0265 | 2.650× | 4.821 | 1.278 | 0.890 | 0.830 | 1.54× |
+| 256 | 0.2170 | 0.1533 | 1.415× | 67.236 | 6.785 | 2.387 | 2.341 | 2.90× |
+| 512 | 1.2330 | 1.2380 | 0.996× | 348.436 | 64.072 | 9.852 | 9.149 | 7.00× |
+| 1024 | 23.2200 | 11.8885 | 1.953× | 7218.855 | 424.139 | 57.481 | 47.820 | 8.87× |
+
+SSE2 was the fastest CPU variant at all four sizes. At 512 the two GPU
+kernel medians were nearly equal. At 1024 tiling improved kernel time by
+1.95× and end-to-end time by 1.20× relative to naive OpenCL. The 32 × 32
+kernel delivered 180.83 GFLOPS at 1024.
+
+The [kernel chart](../benchmarks/plots/phase5_gpu_kernel_time.png) and
+[speedup chart](../benchmarks/plots/phase5_gpu_kernel_speedup.png) use
+medians. The [end-to-end chart](../benchmarks/plots/phase5_end_to_end_cpu_gpu.png)
+uses means for CSV compatibility. The [throughput chart](../benchmarks/plots/phase5_gflops_scaling.png)
+uses mean CPU computation or GPU kernel time. Total time also includes
+input generation, so kernel improvements can shrink or disappear.
+
+### Work-group size and reuse
+
+Independent `phase5_tile_*` runs used two warmups and nine repetitions at
+512, one and five at 1024. The [tile comparison](../benchmarks/plots/phase5_gpu_tile_comparison.png)
+shows median kernel milliseconds. The last column is a separate tile-16
+size sweep with one warmup and five repetitions.
+
+| N | 8 × 8 | 16 × 16 | 32 × 32 | Tile 16 size sweep |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | — | — | — | 0.0211 |
+| 256 | — | — | — | 0.1261 |
+| 512 | 0.9405 | 0.8662 | 1.2484 | 1.0365 |
+| 1024 | 9.5988 | 7.2902 | 10.8302 | 7.4028 |
+
+Tile 16 had the lowest median at both sizes in the dedicated sweep.
+Naive kernel medians at 1024 varied from 12.510 to 23.220 ms across all
+reports. The dedicated tile-32 run measured 1.27? over its own naive
+baseline, compared with 1.95? in the size sweep. Treat the rankings as
+observations on this laptop.
+
+At 512 the bounded tuner also chose 16, with a 0.953 ms median and
+185.36 ms spent testing candidates. A 32 × 32 group uses 1024 work-items,
+the reported device limit, and 8192 bytes of dynamic local storage. Its
+extra input reuse comes with more lanes synchronizing per barrier. The
+measurements do not isolate the effects of occupancy or memory bandwidth.
+
+At 512 with tile 16, enabling reuse reduced mean host operation time from
+3.413 to 3.262 ms, while median end-to-end time rose from 10.062 to
+10.614 ms. These separate runs used two warmups and nine repetitions.
+Allocation savings did not translate into a consistent total-time win.
+Fresh writes, reads and input generation still occur. System load and
+clock variation were uncontrolled. No significance test was performed.
+
+### Transfer and validation checks
+
+At 1024 (tile 32), mean device events took 1.426 ms for writes, 11.875 ms
+for the kernel and 0.323 ms for the read. The mean host operation took
+19.162 ms. The remaining 5.54 ms includes host work and waiting outside
+device execution. The total with input generation is sampled separately.
+
+The [operation breakdown](../benchmarks/plots/phase5_gpu_overhead_breakdown.png)
+stacks mean event durations against the host operation time. For an N by N
+case, effective write and read rates use 8N² and 4N² logical bytes respectively
+divided by their event durations. Shared system memory makes these API-level
+rates unsuitable as estimates of PCIe bandwidth.
+
+All 136 algorithm rows passed at absolute tolerance 1e-5 and relative
+tolerance 1e-4. The [maximum absolute error](../benchmarks/plots/phase5_numerical_error.png)
+against the naive CPU reference was 1.90735e-5. The combined tolerance
+allows larger absolute error at larger reference magnitudes. Every exported
+tiled result also matched naive OpenCL with zero maximum absolute difference.
+
+### Reproduction
+
+From a configured MSVC Release tree, reconfigure at the measured commit to
+refresh Git metadata. This example writes to an ignored folder.
+
+```powershell
+. ./scripts/Enter-VSDevShell.ps1
+cmake -S . -B build/msvc-x64-release
+cmake --build build/msvc-x64-release
+$exe = './build/msvc-x64-release/gpuforge.exe'
+& $exe benchmark --workload matmul --algorithm all --size 512 --tile-size 32 --threads 1 --seed 5489 --warmups 1 --repetitions 5 --format both --output build/phase5_cpu_size_512
+$files = (Get-ChildItem benchmarks/data/phase5_*.csv).FullName
+python benchmarks/scripts/plot_results.py $files --output-dir build/phase5-plots
+```
+
+Vary size and tile as above, including 128 and 256 at tile 16 for the
+`phase5_opencl_size_*` series. Use `--reuse-buffers on` or `off` for the
+paired reuse experiment. Use `--tune-workgroup` at 512 with the default
+tile, one warmup and five repetitions. Tuning selects by kernel median.
+Only the selected candidate is exported.

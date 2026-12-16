@@ -3,6 +3,7 @@
 #include "gpuforge/cpu/matrix_multiplication.hpp"
 #include "gpuforge/gpu/opencl_backend.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -38,6 +39,13 @@ cpu::Matrix multiply(Algorithm algorithm, const cpu::Matrix& lhs,
         }
         return backend.multiply_naive(lhs, rhs).first;
     }
+    case Algorithm::opencl_tiled: {
+        gpuforge::gpu::OpenCLBackend backend;
+        if (!backend.available()) {
+            throw std::runtime_error("OpenCL GPU backend is unavailable");
+        }
+        return backend.multiply_tiled(lhs, rhs, options.tile_size).first;
+    }
     }
     throw std::invalid_argument("Unknown matrix multiplication algorithm");
 }
@@ -67,6 +75,11 @@ public:
 private:
     Clock::time_point start_{};
 };
+
+bool is_opencl_algorithm(Algorithm algorithm) {
+    return algorithm == Algorithm::opencl ||
+           algorithm == Algorithm::opencl_tiled;
+}
 
 float next_input_value(std::mt19937& generator) {
     constexpr float scale = 1.0F / 16777215.0F;
@@ -108,47 +121,215 @@ BenchmarkResult measure_algorithm(Algorithm algorithm, const BenchmarkOptions& o
         return result;
     }
 
-    if (algorithm == Algorithm::opencl) {
+    if (is_opencl_algorithm(algorithm)) {
         gpuforge::gpu::OpenCLBackend backend;
-        auto validation_result = backend.multiply_naive(lhs, rhs);
-        consume_result(validation_result.first);
-        result.validation =
-            validate_matrices(reference, validation_result.first, options.tolerances);
-        result.validation_performed = true;
-        result.initialization_milliseconds = initialization_milliseconds;
-        if (!result.validation.passed) {
+        result.gpu_device = backend.device_info();
+        result.initialization_milliseconds =
+            initialization_milliseconds + backend.initialization_milliseconds();
+
+        auto execute = [&](const cpu::Matrix& input_lhs,
+                           const cpu::Matrix& input_rhs,
+                           std::size_t tile_size) {
+            if (algorithm == Algorithm::opencl) {
+                return backend.multiply_naive(
+                    input_lhs, input_rhs, options.reuse_opencl_buffers);
+            }
+            return backend.multiply_tiled(
+                input_lhs, input_rhs, tile_size, options.reuse_opencl_buffers);
+        };
+
+        auto gpu_reference = backend.multiply_naive(
+            lhs, rhs, options.reuse_opencl_buffers);
+        result.initialization_milliseconds +=
+            gpu_reference.second.program_build_ms;
+        result.gpu_program_build_milliseconds +=
+            gpu_reference.second.program_build_ms;
+        consume_result(gpu_reference.first);
+        if (algorithm == Algorithm::opencl) {
+            result.validation =
+                validate_matrices(reference, gpu_reference.first, options.tolerances);
+            result.validation_performed = true;
+            if (!result.validation.passed) {
+                return result;
+            }
+
+            for (std::size_t iteration = 0; iteration < options.warmup_iterations;
+                 ++iteration) {
+                auto warmup = execute(lhs, rhs, 0);
+                consume_result(warmup.first);
+            }
+
+            std::vector<double> h2d_samples;
+            std::vector<double> kernel_samples;
+            std::vector<double> d2h_samples;
+            std::vector<double> operation_end_to_end_samples;
+            std::vector<double> end_to_end_samples;
+            h2d_samples.reserve(options.repetitions);
+            kernel_samples.reserve(options.repetitions);
+            d2h_samples.reserve(options.repetitions);
+            operation_end_to_end_samples.reserve(options.repetitions);
+            end_to_end_samples.reserve(options.repetitions);
+            for (std::size_t repetition = 0; repetition < options.repetitions;
+                 ++repetition) {
+                auto measured = execute(lhs, rhs, 0);
+                consume_result(measured.first);
+                h2d_samples.push_back(measured.second.host_to_device_ms);
+                kernel_samples.push_back(measured.second.kernel_ms);
+                d2h_samples.push_back(measured.second.device_to_host_ms);
+                operation_end_to_end_samples.push_back(measured.second.end_to_end_ms);
+
+                const Clock::time_point end_to_end_start = Clock::now();
+                auto inputs = generate_inputs(
+                    options.rows, options.inner, options.cols, options.seed);
+                auto end_to_end = execute(inputs.first, inputs.second, 0);
+                end_to_end_samples.push_back(
+                    elapsed_milliseconds(end_to_end_start, Clock::now()));
+                consume_result(end_to_end.first);
+                result.gpu_buffers_reused = end_to_end.second.buffers_reused;
+                result.gpu_global_work_rows = end_to_end.second.global_work_rows;
+                result.gpu_global_work_cols = end_to_end.second.global_work_cols;
+            }
+
+            result.opencl_host_to_device = summarize(h2d_samples);
+            result.opencl_kernel = summarize(kernel_samples);
+            result.opencl_device_to_host = summarize(d2h_samples);
+            result.opencl_operation_end_to_end =
+                summarize(operation_end_to_end_samples);
+            result.computation = result.opencl_kernel;
+            result.end_to_end = summarize(end_to_end_samples);
+            result.gflops = calculate_gflops(options.rows, options.inner, options.cols,
+                                             result.computation.mean);
+            result.performance_measured = true;
             return result;
         }
 
-        for (std::size_t iteration = 0; iteration < options.warmup_iterations;
-             ++iteration) {
-            auto warmup = backend.multiply_naive(lhs, rhs);
-            consume_result(warmup.first);
+        const std::vector<std::size_t> candidates =
+            options.tune_opencl_workgroup
+                ? std::vector<std::size_t>{8, 16, 32}
+                : std::vector<std::size_t>{options.tile_size};
+        struct CandidateResult {
+            std::size_t tile_size = 0;
+            gpu::OpenCLKernelLimits limits;
+            ValidationResult cpu_validation;
+            ValidationResult gpu_validation;
+            std::vector<double> h2d;
+            std::vector<double> kernel;
+            std::vector<double> d2h;
+            std::vector<double> operation_end_to_end;
+            std::vector<double> end_to_end;
+            bool buffers_reused = false;
+        };
+        std::vector<CandidateResult> measured_candidates;
+        measured_candidates.reserve(candidates.size());
+        const Clock::time_point tuning_start = Clock::now();
+        for (std::size_t tile_size : candidates) {
+            CandidateResult candidate;
+            candidate.tile_size = tile_size;
+            try {
+                candidate.limits = backend.tiled_kernel_limits(tile_size);
+            } catch (const std::invalid_argument&) {
+                if (options.tune_opencl_workgroup) {
+                    continue;
+                }
+                throw;
+            }
+            result.initialization_milliseconds +=
+                candidate.limits.program_build_milliseconds;
+            result.gpu_program_build_milliseconds +=
+                candidate.limits.program_build_milliseconds;
+
+            auto validation = execute(lhs, rhs, tile_size);
+            consume_result(validation.first);
+            result.validation =
+                validate_matrices(reference, validation.first, options.tolerances);
+            result.validation_performed = true;
+            result.gpu_reference_validation =
+                validate_matrices(gpu_reference.first, validation.first,
+                                  options.tolerances);
+            if (!result.validation.passed ||
+                !result.gpu_reference_validation.passed) {
+                const bool cpu_validation_failed = !result.validation.passed;
+                if (cpu_validation_failed) {
+                    result.validation.message =
+                        "CPU reference validation failed: " +
+                        result.validation.message;
+                } else {
+                    result.validation.passed = false;
+                    result.validation.message =
+                        "Naive OpenCL reference validation failed: " +
+                        result.gpu_reference_validation.message;
+                }
+                result.gpu_tile_size = tile_size;
+                return result;
+            }
+
+            candidate.cpu_validation = result.validation;
+            candidate.gpu_validation = result.gpu_reference_validation;
+            for (std::size_t iteration = 0; iteration < options.warmup_iterations;
+                 ++iteration) {
+                auto warmup = execute(lhs, rhs, tile_size);
+                consume_result(warmup.first);
+            }
+            candidate.h2d.reserve(options.repetitions);
+            candidate.kernel.reserve(options.repetitions);
+            candidate.d2h.reserve(options.repetitions);
+            candidate.operation_end_to_end.reserve(options.repetitions);
+            candidate.end_to_end.reserve(options.repetitions);
+            for (std::size_t repetition = 0; repetition < options.repetitions;
+                 ++repetition) {
+                auto timed = execute(lhs, rhs, tile_size);
+                consume_result(timed.first);
+                candidate.h2d.push_back(timed.second.host_to_device_ms);
+                candidate.kernel.push_back(timed.second.kernel_ms);
+                candidate.d2h.push_back(timed.second.device_to_host_ms);
+                candidate.operation_end_to_end.push_back(
+                    timed.second.end_to_end_ms);
+
+                const Clock::time_point end_to_end_start = Clock::now();
+                auto inputs = generate_inputs(
+                    options.rows, options.inner, options.cols, options.seed);
+                auto end_to_end = execute(inputs.first, inputs.second, tile_size);
+                candidate.end_to_end.push_back(
+                    elapsed_milliseconds(end_to_end_start, Clock::now()));
+                consume_result(end_to_end.first);
+                candidate.buffers_reused = end_to_end.second.buffers_reused;
+            }
+            measured_candidates.push_back(std::move(candidate));
+        }
+        if (options.tune_opencl_workgroup) {
+            result.tuning_milliseconds =
+                elapsed_milliseconds(tuning_start, Clock::now());
+        }
+        if (measured_candidates.empty()) {
+            throw std::invalid_argument(
+                "No supported OpenCL tile configuration was found among 8, 16, and 32");
         }
 
-        std::vector<double> h2d_samples;
-        std::vector<double> kernel_samples;
-        std::vector<double> d2h_samples;
-        std::vector<double> end_to_end_samples;
-        h2d_samples.reserve(options.repetitions);
-        kernel_samples.reserve(options.repetitions);
-        d2h_samples.reserve(options.repetitions);
-        end_to_end_samples.reserve(options.repetitions);
-        for (std::size_t repetition = 0; repetition < options.repetitions;
-             ++repetition) {
-            auto measured = backend.multiply_naive(lhs, rhs);
-            consume_result(measured.first);
-            h2d_samples.push_back(measured.second.host_to_device_ms);
-            kernel_samples.push_back(measured.second.kernel_ms);
-            d2h_samples.push_back(measured.second.device_to_host_ms);
-            end_to_end_samples.push_back(measured.second.end_to_end_ms);
-        }
-
-        result.opencl_host_to_device = summarize(h2d_samples);
-        result.opencl_kernel = summarize(kernel_samples);
-        result.opencl_device_to_host = summarize(d2h_samples);
-        result.computation = summarize(kernel_samples);
-        result.end_to_end = summarize(end_to_end_samples);
+        const auto selected = std::min_element(
+            measured_candidates.begin(), measured_candidates.end(),
+            [](const CandidateResult& left, const CandidateResult& right) {
+                return summarize(left.kernel).median < summarize(right.kernel).median;
+            });
+        result.validation = selected->cpu_validation;
+        result.gpu_reference_validation = selected->gpu_validation;
+        result.gpu_tile_size = selected->tile_size;
+        result.gpu_kernel_limits = selected->limits;
+        result.gpu_global_work_rows =
+            ((options.rows + selected->tile_size - 1) / selected->tile_size) *
+            selected->tile_size;
+        result.gpu_global_work_cols =
+            ((options.cols + selected->tile_size - 1) / selected->tile_size) *
+            selected->tile_size;
+        result.gpu_local_work_rows = selected->tile_size;
+        result.gpu_local_work_cols = selected->tile_size;
+        result.gpu_buffers_reused = selected->buffers_reused;
+        result.opencl_host_to_device = summarize(selected->h2d);
+        result.opencl_kernel = summarize(selected->kernel);
+        result.opencl_device_to_host = summarize(selected->d2h);
+        result.opencl_operation_end_to_end =
+            summarize(selected->operation_end_to_end);
+        result.computation = result.opencl_kernel;
+        result.end_to_end = summarize(selected->end_to_end);
         result.gflops = calculate_gflops(options.rows, options.inner, options.cols,
                                          result.computation.mean);
         result.performance_measured = true;
@@ -216,6 +397,8 @@ const char* algorithm_name(Algorithm algorithm) noexcept {
         return "simd";
     case Algorithm::opencl:
         return "opencl";
+    case Algorithm::opencl_tiled:
+        return "opencl_tiled";
     }
     return "unknown";
 }
@@ -236,6 +419,8 @@ const char* algorithm_execution_mode(Algorithm algorithm) noexcept {
         return "sse2";
     case Algorithm::opencl:
         return "opencl";
+    case Algorithm::opencl_tiled:
+        return "opencl_tiled";
     }
     return "unknown";
 }
@@ -252,6 +437,7 @@ bool algorithm_available(Algorithm algorithm) noexcept {
     case Algorithm::simd:
         return cpu::simd_available();
     case Algorithm::opencl:
+    case Algorithm::opencl_tiled:
         return gpuforge::gpu::opencl_available();
     }
     return false;
@@ -265,6 +451,8 @@ const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept {
         return "SSE2 is not enabled; the portable fallback is excluded from SIMD measurements";
     case Algorithm::opencl:
         return "OpenCL GPU is unavailable; CPU execution was not substituted";
+    case Algorithm::opencl_tiled:
+        return "OpenCL GPU is unavailable; CPU execution was not substituted";
     default:
         return "Algorithm is unavailable";
     }
@@ -273,7 +461,7 @@ const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept {
 std::vector<Algorithm> all_algorithms() {
     return {Algorithm::naive, Algorithm::ikj, Algorithm::tiled,
             Algorithm::parallel, Algorithm::openmp, Algorithm::simd,
-            Algorithm::opencl};
+            Algorithm::opencl, Algorithm::opencl_tiled};
 }
 
 std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows,
@@ -314,6 +502,11 @@ BenchmarkReport run_benchmark(const BenchmarkOptions& options,
         if (algorithm == Algorithm::naive) {
             continue;
         }
+        if (algorithm == Algorithm::opencl_tiled &&
+            std::find(requested.begin(), requested.end(), Algorithm::opencl) ==
+                requested.end()) {
+            requested.push_back(Algorithm::opencl);
+        }
         bool already_requested = false;
         for (Algorithm existing : requested) {
             if (existing == algorithm) {
@@ -341,12 +534,57 @@ BenchmarkReport run_benchmark(const BenchmarkOptions& options,
     }
 
     const BenchmarkResult& baseline = report.results.front();
+    const auto naive_gpu = std::find_if(
+        report.results.begin(), report.results.end(),
+        [](const BenchmarkResult& result) {
+            return result.algorithm == Algorithm::opencl;
+        });
+    double fastest_cpu_end_to_end = 0.0;
+    for (const BenchmarkResult& result : report.results) {
+        if (result.algorithm == Algorithm::opencl ||
+            result.algorithm == Algorithm::opencl_tiled ||
+            !result.performance_measured || !result.validation.passed) {
+            continue;
+        }
+        if (fastest_cpu_end_to_end == 0.0 ||
+            result.end_to_end.median < fastest_cpu_end_to_end) {
+            fastest_cpu_end_to_end = result.end_to_end.median;
+        }
+    }
     if (baseline.performance_measured && baseline.validation.passed) {
         for (BenchmarkResult& result : report.results) {
             if (result.performance_measured && result.validation.passed) {
-                result.speedup =
-                    calculate_speedup(baseline.computation.mean, result.computation.mean);
-                result.speedup_available = true;
+                if (!is_opencl_algorithm(result.algorithm)) {
+                    result.speedup =
+                        calculate_speedup(baseline.computation.mean,
+                                          result.computation.mean);
+                    result.speedup_available = true;
+                }
+            }
+        }
+    }
+    if (naive_gpu != report.results.end() &&
+        naive_gpu->performance_measured && naive_gpu->validation.passed) {
+        for (BenchmarkResult& result : report.results) {
+            if (!is_opencl_algorithm(result.algorithm) ||
+                !result.performance_measured || !result.validation.passed) {
+                continue;
+            }
+            result.opencl_kernel_speedup = calculate_speedup(
+                naive_gpu->opencl_kernel.median, result.opencl_kernel.median);
+            result.opencl_kernel_speedup_available = true;
+            result.opencl_end_to_end_speedup = calculate_speedup(
+                naive_gpu->end_to_end.median, result.end_to_end.median);
+            result.opencl_end_to_end_speedup_available = true;
+            if (baseline.performance_measured && baseline.validation.passed) {
+                result.opencl_vs_naive_cpu_speedup = calculate_speedup(
+                    baseline.end_to_end.median, result.end_to_end.median);
+                result.opencl_vs_naive_cpu_speedup_available = true;
+            }
+            if (fastest_cpu_end_to_end > 0.0) {
+                result.opencl_vs_fastest_cpu_speedup = calculate_speedup(
+                    fastest_cpu_end_to_end, result.end_to_end.median);
+                result.opencl_vs_fastest_cpu_speedup_available = true;
             }
         }
     }

@@ -1,15 +1,32 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 4 - OpenCL Integration
+Phase 5 - GPU Kernel Optimization (complete)
 
 ## Current task
-Phase 4 complete; awaiting approval before pull-request merge or Phase 5.
+Ready for review into develop. No phase transition authorized.
 
 ## Current branch
-feature/opencl-backend
+perf/gpu-kernel-optimization
 
 ## Completed tasks
+- Fixed JSON-only plotting and mean/median labels in 82c1b9a. Updated architecture and OpenCL guidance in 92d71fe. Recorded 17 audited CSV/JSON pairs and seven inspected plots in d8ef0ef.
+- All 136 Release rows passed. Maximum absolute error was 1.90735e-5 against CPU and zero for tiled versus naive GPU. Verified event sums against operation means, throughput, median ratios, and CSV/JSON agreement. Historical schema 1/2 checks covered 94 more records.
+- Tile 16 won both dedicated sweeps. At 1024 the tile-32 size run gave 1.95x kernel and 1.20x total speedup over naive OpenCL, with 8.87x total speedup over one-worker SSE2. Separate runs varied. See [Phase 5 results](docs/BENCHMARKING.md#phase-5-gpu-optimization).
+- Recovered Phase 5 on top of b16da4e with an empty index. Archived the original 17 report pairs, seven charts and logs under ignored build/phase5-original before replacing any output.
+- Verified the pending selector fix against Khronos cl.h and committed 0c30fc8. Old event intervals measured queued-to-start latency. All Phase 5 GPU timings needed replacement.
+- Committed 0be22de to compare CPU/GPU end-to-end medians consistently and preserve the selected tile's validation metrics. Added Codex handoff instructions in b57dbde.
+- Pushed the feature branch. GitHub Actions run [49718539261](https://github.com/Rohit100z/GPUForge/actions/runs/49718539261) passed Windows/MSVC and Ubuntu/GCC Debug and Release on b57dbde.
+- Phase 4 pull request #6 was merged into develop as a59c1be; post-merge CI run 49628826694 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs.
+- Fast-forwarded local develop, verified feature/opencl-backend was fully merged, deleted the merged branch locally and remotely, and created perf/gpu-kernel-optimization.
+- Implemented the portable OpenCL tiled matrix kernel with cooperative local-memory loads, edge bounds, and uniform workgroup barriers; retained the naive reference kernel.
+- Added runtime device/work-item and kernel-specific workgroup/local-memory checks, bounded 8/16/32 tile selection, shared compiled-kernel caching, and reusable fresh-input buffers.
+- Added explicit OpenCL tiled CLI selection, tuning and buffer-reuse controls, schema-v3 device/timing/speedup exports, and the perf/* CI branch trigger.
+- Added tiled-versus-naive CPU/GPU validation, buffer-growth/reuse tests, unsupported configuration checks, and tuning-selection tests.
+- Corrected OpenCL kernel timing to use command profiling events and made profiling-query failures explicit instead of returning success-shaped zero timings.
+- MSVC OpenCL-enabled Debug and Release suites passed 71/71 tests each, including live Intel Arc kernel and tuning tests.
+- MSVC OpenCL-disabled Debug build passed 71 tests: 64 passed and seven GPU-only tests were explicitly skipped; production-only Release build succeeded with BUILD_TESTING=OFF.
+- Fixed and regression-tested schema-v3 CSV row widths; schema-v3 JSON parsed successfully and legacy Phase 3 plotting remained compatible.
 - Phase 3 pull request #5 was merged into develop as e309f83; post-merge CI run 49612419787 passed all four matrix jobs.
 - Fast-forwarded local develop to origin/develop, verified the Phase 3 feature branch was merged, and deleted feature/benchmark-engine locally and remotely.
 - Created feature/opencl-backend from synchronized develop.
@@ -154,9 +171,10 @@ feature/opencl-backend
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Await approval before creating or merging a pull request or starting Phase 5.
+- No outstanding Phase 5 implementation. Review the feature branch and [latest CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml?query=branch%3Aperf%2Fgpu-kernel-optimization) before integration.
 
 ## Build status
+Phase 5 recovery used the MSVC 2019 x64 shell, Ninja and CMake. Rebuilt Debug and Release with OpenCL enabled and disabled. The production Release build with BUILD_TESTING=OFF printed GPUForge 0.1.0.
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
 Phase 1 foundation verified: CMake configured and built the `msvc-x64-debug` preset with MSVC/Ninja. The `gpuforge.exe` executable ran successfully and printed `GPUForge 0.1.0`.
 CLI implementation verified in both Debug and Release configurations. Exit code 0 was returned for normal, help and version scenarios; exit code 2 was returned for unknown and extra arguments.
@@ -185,6 +203,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Final Phase 5 builds passed 71/71 in each enabled build. Each disabled build had 64 passes and seven GPU skips. After retaining selected-candidate validation, all seven BenchmarkRunnerTest cases passed again in Debug and Release.
 Automated unit and integration tests are implemented and executed.
 CLI scenario verification passed:
 - no arguments: exit 0
@@ -258,4 +277,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Wait for approval before creating or merging a pull request or starting Phase 5.
+Review Phase 5 against develop. Wait for explicit approval before merging or starting Phase 6.

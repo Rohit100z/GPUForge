@@ -46,11 +46,13 @@ void print_help(std::ostream& output) {
     output << "  --backend cpu|opencl         Select the CPU or OpenCL backend\n";
     output << "  --size N                     Benchmark an NxN square matrix\n";
     output << "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n";
-    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, all\n";
+    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, opencl-tiled, all\n";
     output << "  --warmups N                  Warmup iterations (default: 1)\n";
     output << "  --repetitions N              Measured iterations (default: 3)\n";
     output << "  --threads N                  Worker threads (default: 1)\n";
-    output << "  --tile-size N                Tile size (default: 32)\n";
+    output << "  --tile-size N                CPU/GPU square tile size (default: 32)\n";
+    output << "  --tune-workgroup             Measure supported OpenCL tiles 8, 16, and 32\n";
+    output << "  --reuse-buffers on|off       Reuse OpenCL input/output buffers (default: on)\n";
     output << "  --seed N                     Deterministic input seed\n";
     output << "  --output PATH                Export report using the selected format\n";
     output << "  --format json|csv|both       Report format (default: json)\n";
@@ -165,6 +167,8 @@ bool parse_algorithm(std::string_view value, Algorithm& algorithm, bool& all) {
         algorithm = Algorithm::simd;
     } else if (value == "opencl") {
         algorithm = Algorithm::opencl;
+    } else if (value == "opencl-tiled") {
+        algorithm = Algorithm::opencl_tiled;
     } else {
         return false;
     }
@@ -186,15 +190,18 @@ void print_report(const BenchmarkReport& report, std::ostream& output) {
            << options.warmup_iterations << "; repetitions=" << options.repetitions
            << "; threads=" << options.thread_count << "; tile_size="
            << options.tile_size << "; seed=" << options.seed << '\n';
-    output << "algorithm,status,mean_ms,median_ms,gflops,speedup,max_abs_error\n";
+    output << "algorithm,status,mean_ms,median_ms,gflops,cpu_speedup,max_abs_error,"
+              "gpu_tile,kernel_ms,gpu_kernel_speedup,gpu_end_to_end_speedup,"
+              "cpu_naive_end_to_end_speedup,cpu_fastest_end_to_end_speedup\n";
     for (const gpuforge::benchmark::BenchmarkResult& result : report.results) {
         output << gpuforge::benchmark::algorithm_name(result.algorithm) << ',';
         if (!result.available) {
-            output << "unavailable: " << result.unavailable_reason << '\n';
+            output << "unavailable: " << result.unavailable_reason
+                   << ",,,,,,,,,,,\n";
             continue;
         }
         if (!result.performance_measured) {
-            output << "validation_failed,,,,,,\n";
+            output << "validation_failed,,,,,,,,,,,\n";
             continue;
         }
         output << validation_status(result) << ',' << result.computation.mean << ','
@@ -202,7 +209,34 @@ void print_report(const BenchmarkReport& report, std::ostream& output) {
         if (result.speedup_available) {
             output << result.speedup;
         }
-        output << ',' << result.validation.maximum_absolute_error << '\n';
+        output << ',' << result.validation.maximum_absolute_error << ',';
+        const bool opencl_algorithm =
+            result.algorithm == Algorithm::opencl ||
+            result.algorithm == Algorithm::opencl_tiled;
+        if (opencl_algorithm) {
+            if (result.gpu_tile_size != 0) {
+                output << result.gpu_tile_size;
+            }
+            output << ',' << result.opencl_kernel.mean << ',';
+            if (result.opencl_kernel_speedup_available) {
+                output << result.opencl_kernel_speedup;
+            }
+            output << ',';
+            if (result.opencl_end_to_end_speedup_available) {
+                output << result.opencl_end_to_end_speedup;
+            }
+            output << ',';
+            if (result.opencl_vs_naive_cpu_speedup_available) {
+                output << result.opencl_vs_naive_cpu_speedup;
+            }
+            output << ',';
+            if (result.opencl_vs_fastest_cpu_speedup_available) {
+                output << result.opencl_vs_fastest_cpu_speedup;
+            }
+        } else {
+            output << ",,,,,";
+        }
+        output << '\n';
     }
 }
 
@@ -250,6 +284,10 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         if (!seen_options.emplace(option).second) {
             error << "Error: duplicate benchmark option '" << option << "'.\n";
             return 2;
+        }
+        if (option == "--tune-workgroup") {
+            options.tune_opencl_workgroup = true;
+            continue;
         }
         if (index + 1 >= argc || argv[index + 1] == nullptr) {
             error << "Error: missing value for '" << option << "'.\n";
@@ -318,6 +356,15 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
                 error << "Error: --tile-size must be a positive integer.\n";
                 return 2;
             }
+        } else if (option == "--reuse-buffers") {
+            if (value == "on") {
+                options.reuse_opencl_buffers = true;
+            } else if (value == "off") {
+                options.reuse_opencl_buffers = false;
+            } else {
+                error << "Error: --reuse-buffers must be on or off.\n";
+                return 2;
+            }
         } else if (option == "--seed") {
             if (!parse_unsigned(value, options.seed)) {
                 error << "Error: --seed must be an unsigned 32-bit integer.\n";
@@ -381,11 +428,22 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         error << "Error: --format requires --output.\n";
         return 2;
     }
+    if (options.tune_opencl_workgroup && !backend_opencl && !algorithm_all &&
+        selected_algorithm != Algorithm::opencl_tiled &&
+        selected_algorithm != Algorithm::opencl) {
+        error << "Error: --tune-workgroup requires an OpenCL algorithm.\n";
+        return 2;
+    }
 
     std::vector<Algorithm> algorithms;
     if (backend_opencl) {
         if (algorithm_all) {
-            algorithms = {Algorithm::opencl};
+            algorithms = {Algorithm::opencl, Algorithm::opencl_tiled};
+        } else if (selected_algorithm == Algorithm::opencl_tiled ||
+                   selected_algorithm == Algorithm::tiled) {
+            algorithms = {Algorithm::opencl_tiled};
+        } else if (options.tune_opencl_workgroup) {
+            algorithms = {Algorithm::opencl_tiled};
         } else if (selected_algorithm == Algorithm::opencl ||
                    selected_algorithm == Algorithm::naive) {
             algorithms = {Algorithm::opencl};

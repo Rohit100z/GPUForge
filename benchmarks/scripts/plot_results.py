@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate comparison plots from GPUForge schema-version-1 CSV or JSON results."""
+"""Generate comparison plots from versioned GPUForge CSV or JSON results."""
 
 import argparse
 import json
@@ -14,12 +14,31 @@ import numpy as np
 import pandas as pd
 
 
-ALGORITHMS = ("naive", "ikj", "tiled", "parallel", "openmp", "simd", "opencl")
+ALGORITHMS = (
+    "naive",
+    "ikj",
+    "tiled",
+    "parallel",
+    "openmp",
+    "simd",
+    "opencl",
+    "opencl_tiled",
+)
+
+
+def sort_plot_labels(values) -> list[str]:
+    return sorted(
+        values,
+        key=lambda value: (
+            0 if str(value).isdigit() else 1,
+            int(value) if str(value).isdigit() else str(value),
+        ),
+    )
 
 
 def load_json(path: Path) -> pd.DataFrame:
     report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("schema_version") not in (1, 2):
+    if report.get("schema_version") not in (1, 2, 3):
         raise ValueError(f"{path}: unsupported result schema version")
     metadata = report.get("metadata", {})
     configuration = report.get("configuration", {})
@@ -28,10 +47,12 @@ def load_json(path: Path) -> pd.DataFrame:
         timing = result.get("timing") or {}
         computation = timing.get("computation") or {}
         validation = result.get("validation") or {}
+        gpu_configuration = result.get("gpu_configuration") or {}
         rows.append(
             {
                 **metadata,
                 **configuration,
+                "schema_version": report["schema_version"],
                 "algorithm": result.get("algorithm"),
                 "execution_mode": result.get("execution_mode"),
                 "available": result.get("available", False),
@@ -52,6 +73,12 @@ def load_json(path: Path) -> pd.DataFrame:
                 "opencl_device_to_host_mean_ms": (
                     (timing.get("opencl_device_to_host") or {}).get("mean_ms")
                 ),
+                "opencl_operation_end_to_end_mean_ms": (
+                    (timing.get("opencl_operation_end_to_end") or {}).get("mean_ms")
+                ),
+                "gpu_tile_size": gpu_configuration.get("tile_size"),
+                "gpu_kernel_speedup": result.get("gpu_kernel_speedup"),
+                "gpu_end_to_end_speedup": result.get("gpu_end_to_end_speedup"),
                 "end_to_end_mean_ms": (timing.get("end_to_end") or {}).get(
                     "mean_ms"
                 ),
@@ -91,6 +118,7 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
         "tile_size",
         "computation_mean_ms",
         "computation_standard_deviation_ms",
+        "end_to_end_mean_ms",
         "gflops",
         "speedup",
         "maximum_absolute_error",
@@ -99,8 +127,8 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
     if missing:
         raise ValueError("Missing required result columns: " + ", ".join(sorted(missing)))
     schema_versions = pd.to_numeric(results["schema_version"], errors="coerce").dropna()
-    if schema_versions.empty or not schema_versions.isin([1, 2]).all():
-        raise ValueError("Only benchmark result schema versions 1 and 2 are supported")
+    if schema_versions.empty or not schema_versions.isin([1, 2, 3]).all():
+        raise ValueError("Only benchmark result schema versions 1, 2, and 3 are supported")
 
     results["available"] = results["available"].astype(str).str.lower().eq("true")
     for column in (
@@ -109,12 +137,22 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
         "cols",
         "thread_count",
         "tile_size",
+        "gpu_tile_size",
         "computation_mean_ms",
+        "computation_median_ms",
+        "end_to_end_mean_ms",
+        "opencl_kernel_mean_ms",
+        "opencl_host_to_device_mean_ms",
+        "opencl_device_to_host_mean_ms",
+        "opencl_operation_end_to_end_mean_ms",
+        "gpu_kernel_speedup",
+        "gpu_end_to_end_speedup",
         "gflops",
         "speedup",
         "maximum_absolute_error",
     ):
-        results[column] = pd.to_numeric(results[column], errors="coerce")
+        if column in results:
+            results[column] = pd.to_numeric(results[column], errors="coerce")
 
     results = results[
         results["available"]
@@ -254,10 +292,227 @@ def save_scaling_plot(
     plt.close(figure)
 
 
+def save_gpu_kernel_comparison(results: pd.DataFrame, output_directory: Path) -> Path:
+    selected = results.loc[
+        results["algorithm"].isin(("opencl", "opencl_tiled"))
+        & results["computation_median_ms"].notna()
+    ]
+    grouped = (
+        selected.groupby(["plot_label", "algorithm"])["computation_median_ms"]
+        .median()
+        .unstack("algorithm")
+    )
+    grouped = grouped.reindex(sort_plot_labels(grouped.index))
+    grouped = grouped.reindex(columns=["opencl", "opencl_tiled"])
+    path = output_directory / "phase5_gpu_kernel_time.png"
+    axis = grouped.plot(kind="bar", figsize=(9, 5.5), rot=0)
+    axis.set_xlabel("Square matrix size (N x N)")
+    axis.set_ylabel("Median kernel execution time (ms)")
+    axis.set_title("Naive versus tiled OpenCL kernel time")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(["Naive OpenCL", "Tiled OpenCL"], frameon=False)
+    axis.figure.tight_layout()
+    axis.figure.savefig(path, dpi=160)
+    plt.close(axis.figure)
+    return path
+
+
+def save_gpu_kernel_speedup(results: pd.DataFrame, output_directory: Path) -> Path:
+    selected = results.loc[
+        (results["algorithm"] == "opencl_tiled")
+        & results["gpu_kernel_speedup"].notna()
+    ]
+    grouped = (
+        selected.groupby("plot_label")["gpu_kernel_speedup"]
+        .median()
+        .reindex(sort_plot_labels(selected["plot_label"].unique()))
+    )
+    path = output_directory / "phase5_gpu_kernel_speedup.png"
+    figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
+    axis.bar(grouped.index.astype(str), grouped.to_numpy(dtype=float))
+    axis.axhline(1.0, color="black", linewidth=1, linestyle="--")
+    axis.set_xlabel("Square matrix size (N x N)")
+    axis.set_ylabel("Naive / tiled kernel time (median ratio)")
+    axis.set_title("OpenCL kernel-only speedup")
+    axis.grid(axis="y", alpha=0.25)
+    figure.savefig(path, dpi=160)
+    plt.close(figure)
+    return path
+
+
+def save_end_to_end_comparison(
+    results: pd.DataFrame, output_directory: Path
+) -> Path:
+    selected = results.loc[
+        results["algorithm"].isin(ALGORITHMS)
+        & results["end_to_end_mean_ms"].notna()
+    ]
+    grouped = (
+        selected.groupby(["plot_label", "algorithm"])["end_to_end_mean_ms"]
+        .median()
+        .unstack("algorithm")
+    )
+    grouped = grouped.reindex(sort_plot_labels(grouped.index))
+    grouped = grouped.reindex(
+        columns=[algorithm for algorithm in ALGORITHMS if algorithm in grouped.columns]
+    )
+    path = output_directory / "phase5_end_to_end_cpu_gpu.png"
+    axis = grouped.plot(kind="bar", figsize=(11, 6), rot=0)
+    axis.set_xlabel("Square matrix size (N x N)")
+    axis.set_ylabel("Mean end-to-end time (ms)")
+    axis.set_title("CPU and OpenCL end-to-end comparison")
+    axis.set_yscale("log")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(ncol=3, frameon=False)
+    axis.figure.tight_layout()
+    axis.figure.savefig(path, dpi=160)
+    plt.close(axis.figure)
+    return path
+
+
+def save_gpu_tile_comparison(
+    results: pd.DataFrame, output_directory: Path
+) -> Path:
+    selected = results.loc[
+        (results["algorithm"] == "opencl_tiled")
+        & results["gpu_tile_size"].notna()
+        & results["computation_median_ms"].notna()
+    ]
+    grouped = (
+        selected.groupby(["rows", "gpu_tile_size"])["computation_median_ms"]
+        .median()
+        .reset_index()
+    )
+    path = output_directory / "phase5_gpu_tile_comparison.png"
+    figure, axis = plt.subplots(figsize=(8, 5), constrained_layout=True)
+    for matrix_size, size_results in grouped.groupby("rows"):
+        size_results = size_results.sort_values("gpu_tile_size")
+        axis.plot(
+            size_results["gpu_tile_size"],
+            size_results["computation_median_ms"],
+            marker="o",
+            label=f"{int(matrix_size)} x {int(matrix_size)}",
+        )
+    axis.set_xlabel("Square tile / workgroup dimension")
+    axis.set_ylabel("Median kernel execution time (ms)")
+    axis.set_title("OpenCL tile-size comparison")
+    axis.set_xticks(sorted(selected["gpu_tile_size"].unique()))
+    axis.grid(alpha=0.25)
+    axis.legend(frameon=False)
+    figure.savefig(path, dpi=160)
+    plt.close(figure)
+    return path
+
+
+def save_gpu_overhead_breakdown(
+    results: pd.DataFrame, output_directory: Path
+) -> Path:
+    algorithms = ("opencl", "opencl_tiled")
+    selected = results.loc[
+        results["algorithm"].isin(algorithms)
+        & results["opencl_host_to_device_mean_ms"].notna()
+        & results["opencl_kernel_mean_ms"].notna()
+        & results["opencl_device_to_host_mean_ms"].notna()
+    ]
+    grouped = (
+        selected.groupby(["rows", "algorithm"])[
+            [
+                "opencl_host_to_device_mean_ms",
+                "opencl_kernel_mean_ms",
+                "opencl_device_to_host_mean_ms",
+                "opencl_operation_end_to_end_mean_ms",
+            ]
+        ]
+        .median()
+        .reset_index()
+    )
+    sizes = sorted(grouped["rows"].unique())
+    positions = np.arange(len(sizes), dtype=float)
+    width = 0.34
+    figure, axis = plt.subplots(figsize=(10, 5.5), constrained_layout=True)
+    for offset, algorithm in ((-width / 2, algorithms[0]), (width / 2, algorithms[1])):
+        subset = grouped.loc[grouped["algorithm"] == algorithm].set_index("rows")
+        subset = subset.reindex(sizes)
+        x = positions + offset
+        h2d = subset["opencl_host_to_device_mean_ms"].to_numpy(dtype=float)
+        kernel = subset["opencl_kernel_mean_ms"].to_numpy(dtype=float)
+        d2h = subset["opencl_device_to_host_mean_ms"].to_numpy(dtype=float)
+        axis.bar(x, h2d, width, label=f"{algorithm}: host to device")
+        axis.bar(x, kernel, width, bottom=h2d, label=f"{algorithm}: kernel")
+        axis.bar(x, d2h, width, bottom=h2d + kernel, label=f"{algorithm}: device to host")
+        operation = subset["opencl_operation_end_to_end_mean_ms"].to_numpy(dtype=float)
+        axis.plot(x, operation, marker="o", linestyle="--", label=f"{algorithm}: operation total")
+    axis.set_xticks(positions, [str(int(size)) for size in sizes])
+    axis.set_xlabel("Square matrix size (N x N)")
+    axis.set_ylabel("Mean time (ms)")
+    axis.set_title("OpenCL operation timing breakdown")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(ncol=2, fontsize=8, frameon=False)
+    figure.savefig(output_directory / "phase5_gpu_overhead_breakdown.png", dpi=160)
+    plt.close(figure)
+    return output_directory / "phase5_gpu_overhead_breakdown.png"
+
+
+def save_gpu_gflops_scaling(
+    results: pd.DataFrame, output_directory: Path
+) -> Path:
+    selected = results.loc[
+        results["algorithm"].isin(ALGORITHMS)
+        & results["gflops"].notna()
+        & results["matrix_size"].notna()
+    ]
+    grouped = (
+        selected.groupby(["matrix_size", "algorithm"])["gflops"]
+        .median()
+        .unstack("algorithm")
+    )
+    path = output_directory / "phase5_gflops_scaling.png"
+    axis = grouped.plot(marker="o", figsize=(10, 5.5))
+    axis.set_xlabel("Square matrix size (N)")
+    axis.set_ylabel("GFLOPS")
+    axis.set_title("CPU computation and OpenCL kernel throughput")
+    axis.grid(alpha=0.25)
+    axis.legend(ncol=3, frameon=False)
+    axis.figure.tight_layout()
+    axis.figure.savefig(path, dpi=160)
+    plt.close(axis.figure)
+    return path
+
+
+def save_numerical_error_comparison(
+    results: pd.DataFrame, output_directory: Path
+) -> Path:
+    selected = results.loc[
+        results["algorithm"].isin(ALGORITHMS)
+        & results["maximum_absolute_error"].notna()
+    ]
+    grouped = (
+        selected.groupby(["plot_label", "algorithm"])["maximum_absolute_error"]
+        .median()
+        .unstack("algorithm")
+    )
+    grouped = grouped.reindex(sort_plot_labels(grouped.index))
+    path = output_directory / "phase5_numerical_error.png"
+    axis = grouped.plot(kind="bar", figsize=(10, 5.5), rot=0)
+    axis.set_xlabel("Square matrix size (N x N)")
+    axis.set_ylabel("Maximum absolute error (float32)")
+    axis.set_title("Numerical error against the CPU naive reference")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(ncol=3, frameon=False)
+    axis.figure.tight_layout()
+    axis.figure.savefig(path, dpi=160)
+    plt.close(axis.figure)
+    return path
+
+
 def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
     output_directory.mkdir(parents=True, exist_ok=True)
     outputs = []
     size_sweep = results.loc[results["source_file"].str.startswith("phase3_size_")]
+    if size_sweep.empty:
+        size_sweep = results.loc[
+            results["source_file"].str.startswith("phase5_cpu_size_")
+        ]
     if size_sweep.empty:
         size_sweep = results.loc[
             (results["thread_count"] == 1) & (results["tile_size"] == 32)
@@ -317,27 +572,50 @@ def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
     plt.close(figure)
     outputs.append(size_path)
 
-    thread_path = output_directory / "thread_count_scaling.png"
-    save_scaling_plot(
-        thread_sweep,
-        "thread_count",
-        "parallel",
-        "Standard-thread worker count",
-        "Multithreaded matrix multiplication scaling",
-        thread_path,
-    )
-    outputs.append(thread_path)
+    if thread_sweep["thread_count"].nunique() > 1:
+        thread_path = output_directory / "thread_count_scaling.png"
+        save_scaling_plot(
+            thread_sweep,
+            "thread_count",
+            "parallel",
+            "Standard-thread worker count",
+            "Multithreaded matrix multiplication scaling",
+            thread_path,
+        )
+        outputs.append(thread_path)
 
-    tile_path = output_directory / "tile_size_comparison.png"
-    save_scaling_plot(
-        tile_sweep,
-        "tile_size",
-        "tiled",
-        "Tile size",
-        "Tiled matrix multiplication comparison",
-        tile_path,
-    )
-    outputs.append(tile_path)
+    if tile_sweep.loc[tile_sweep["algorithm"] == "tiled", "tile_size"].nunique() > 1:
+        tile_path = output_directory / "tile_size_comparison.png"
+        save_scaling_plot(
+            tile_sweep,
+            "tile_size",
+            "tiled",
+            "Tile size",
+            "Tiled matrix multiplication comparison",
+            tile_path,
+        )
+        outputs.append(tile_path)
+
+    phase5_sizes = results.loc[
+        results["source_file"].str.startswith("phase5_cpu_size_")
+    ]
+    if phase5_sizes.empty:
+        phase5_sizes = results.loc[
+            results["source_file"].str.startswith("phase5_opencl_size_")
+        ]
+    if not phase5_sizes.empty and "opencl_kernel_mean_ms" in phase5_sizes:
+        outputs.append(save_gpu_kernel_comparison(phase5_sizes, output_directory))
+        outputs.append(save_gpu_kernel_speedup(phase5_sizes, output_directory))
+        outputs.append(save_end_to_end_comparison(phase5_sizes, output_directory))
+        outputs.append(save_gpu_overhead_breakdown(phase5_sizes, output_directory))
+        outputs.append(save_gpu_gflops_scaling(phase5_sizes, output_directory))
+        outputs.append(save_numerical_error_comparison(phase5_sizes, output_directory))
+
+    phase5_tiles = results.loc[
+        results["source_file"].str.startswith("phase5_tile_")
+    ]
+    if not phase5_tiles.empty and phase5_tiles["gpu_tile_size"].nunique() > 1:
+        outputs.append(save_gpu_tile_comparison(phase5_tiles, output_directory))
     return outputs
 
 

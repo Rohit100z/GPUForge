@@ -53,7 +53,7 @@ target_include_directories(gpuforge-core
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_link_libraries(gpuforge-core PUBLIC Threads::Threads)
+target_link_libraries(gpuforge-core PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 if(GPUFORGE_ENABLE_OPENMP AND OpenMP_CXX_FOUND)
     target_link_libraries(gpuforge-core PUBLIC OpenMP::OpenMP_CXX)
     target_compile_definitions(gpuforge-core PUBLIC GPUFORGE_HAS_OPENMP=1)
