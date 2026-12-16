@@ -140,7 +140,7 @@ Use separate deployment and release branches.
 
 Completion criteria: Verified public website and downloadable software releases.
 
-### Phase 10 — Advanced Extensions
+### Phase 10 — Advanced Extensions (deferred)
 Optional features:
 
 - WebGPU playground.
@@ -169,11 +169,9 @@ Completion criteria: I can independently explain, demonstrate and maintain the p
 
 ## Implementation status
 
-Phases 0-7 are integrated into develop. Phase 8 is implemented on
-`feature/dashboard`. The approved combined Phase 8/9 plan uses ECharts
-for interactive charts and keeps deployment and packaging on this branch.
+Phases 0-9 are complete. The [dashboard](https://gpuforge-dashboard.vercel.app/)
+is live. [GPUForge v1.0.0](https://github.com/Rohit100z/GPUForge/releases/tag/v1.0.0)
+ships Windows and Linux archives with SHA256 files at commit `f108cb9`.
+See [progress](PROGRESS.md) for verification.
 
-Phase 9 has verified Windows and Linux Actions artifacts, checksums,
-archive tests and a [live dashboard](https://gpuforge-dashboard.vercel.app/).
-An approved public release remains outstanding. See [progress](PROGRESS.md)
-and the [deployment handoff](docs/DASHBOARD.md#vercel-handoff).
+Phase 10 is deferred. Phase 11 has not started.

@@ -49,13 +49,18 @@ setup](docs/DASHBOARD.md).
 
 ## Install the native CLI
 
-While signed in to GitHub, open a successful [CI run](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
-for a revision with packaging. Under Artifacts download GPUForge-Windows-X64
-or GPUForge-Linux-X64 within 14 days. Unpack the artifact wrapper, check
-the inner archive against its SHA256 sidecar, then extract the whole
-archive. Follow [USAGE.md](docs/USAGE.md) for runtime requirements.
-The original `v1.0.0` tag points to a build declaring 0.1.0 and failed
-verification. Use a successful run of the corrected revision.
+Download [GPUForge v1.0.0](https://github.com/Rohit100z/GPUForge/releases/tag/v1.0.0)
+from the public release built at `f108cb9`.
+
+| Platform | CLI archive | Checksum |
+| --- | --- | --- |
+| Windows x64 | [ZIP](https://github.com/Rohit100z/GPUForge/releases/download/v1.0.0/GPUForge-1.0.0-Windows-AMD64.zip) | [SHA256](https://github.com/Rohit100z/GPUForge/releases/download/v1.0.0/GPUForge-1.0.0-Windows-AMD64.zip.sha256) |
+| Linux x86-64 | [TAR.GZ](https://github.com/Rohit100z/GPUForge/releases/download/v1.0.0/GPUForge-1.0.0-Linux-x86_64.tar.gz) | [SHA256](https://github.com/Rohit100z/GPUForge/releases/download/v1.0.0/GPUForge-1.0.0-Linux-x86_64.tar.gz.sha256) |
+
+Download both files for your platform. Verify the archive checksum before
+extracting it, then follow [USAGE.md](docs/USAGE.md). The README bundled
+with v1.0.0 describes an earlier failed packaging attempt. The published
+archives passed version and checksum verification.
 
 ### Release preflight
 
