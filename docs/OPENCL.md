@@ -58,12 +58,12 @@ non-divisible global sizes.
 
 `matmul_tiled.cl` assigns one output to each work-item. Neighboring columns
 access adjacent floats, allowing coalesced loads. A T by T work-group shares
-two local tiles (8T² bytes) and each work-item keeps a private accumulator.
+two local tiles (8TÂ² bytes) and each work-item keeps a private accumulator.
 Edge lanes load zero for missing inputs. Every lane reaches both barriers,
 one before consuming shared values and one before reusing their storage.
 Only valid lanes write results.
 
-For a full tile step, 2T³ operations use 8T² logical input bytes, or T/4
+For a full tile step, 2TÂ³ operations use 8TÂ² logical input bytes, or T/4
 FLOP per input byte, excluding output stores and caches. Reuse can relieve
 global bandwidth pressure. Compute units execute groups of work-items in
 parallel, often using SIMD lanes. Padded lanes can waste work, and barriers,
