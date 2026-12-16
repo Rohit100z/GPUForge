@@ -162,6 +162,7 @@ TEST(BenchmarkRunnerTest, ValidatesTiledOpenClAgainstCpuAndNaiveGpu) {
 
     auto options = small_options();
     options.tile_size = 8;
+    options.repetitions = 3;
     const auto report = gpuforge::benchmark::run_benchmark(
         options, {gpuforge::benchmark::Algorithm::opencl_tiled});
 
@@ -177,6 +178,9 @@ TEST(BenchmarkRunnerTest, ValidatesTiledOpenClAgainstCpuAndNaiveGpu) {
     EXPECT_EQ(tiled_gpu.gpu_tile_size, 8U);
     EXPECT_TRUE(tiled_gpu.opencl_kernel_speedup_available);
     EXPECT_TRUE(tiled_gpu.opencl_end_to_end_speedup_available);
+    ASSERT_TRUE(tiled_gpu.opencl_vs_fastest_cpu_speedup_available);
+    EXPECT_DOUBLE_EQ(tiled_gpu.opencl_vs_fastest_cpu_speedup,
+                     report.results.front().end_to_end.median / tiled_gpu.end_to_end.median);
     EXPECT_TRUE(tiled_gpu.gpu_buffers_reused);
     EXPECT_DOUBLE_EQ(tiled_gpu.tuning_milliseconds, 0.0);
 }

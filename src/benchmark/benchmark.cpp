@@ -210,6 +210,8 @@ BenchmarkResult measure_algorithm(Algorithm algorithm, const BenchmarkOptions& o
         struct CandidateResult {
             std::size_t tile_size = 0;
             gpu::OpenCLKernelLimits limits;
+            ValidationResult cpu_validation;
+            ValidationResult gpu_validation;
             std::vector<double> h2d;
             std::vector<double> kernel;
             std::vector<double> d2h;
@@ -261,6 +263,8 @@ BenchmarkResult measure_algorithm(Algorithm algorithm, const BenchmarkOptions& o
                 return result;
             }
 
+            candidate.cpu_validation = result.validation;
+            candidate.gpu_validation = result.gpu_reference_validation;
             for (std::size_t iteration = 0; iteration < options.warmup_iterations;
                  ++iteration) {
                 auto warmup = execute(lhs, rhs, tile_size);
@@ -306,6 +310,8 @@ BenchmarkResult measure_algorithm(Algorithm algorithm, const BenchmarkOptions& o
             [](const CandidateResult& left, const CandidateResult& right) {
                 return summarize(left.kernel).median < summarize(right.kernel).median;
             });
+        result.validation = selected->cpu_validation;
+        result.gpu_reference_validation = selected->gpu_validation;
         result.gpu_tile_size = selected->tile_size;
         result.gpu_kernel_limits = selected->limits;
         result.gpu_global_work_rows =
@@ -541,8 +547,8 @@ BenchmarkReport run_benchmark(const BenchmarkOptions& options,
             continue;
         }
         if (fastest_cpu_end_to_end == 0.0 ||
-            result.end_to_end.mean < fastest_cpu_end_to_end) {
-            fastest_cpu_end_to_end = result.end_to_end.mean;
+            result.end_to_end.median < fastest_cpu_end_to_end) {
+            fastest_cpu_end_to_end = result.end_to_end.median;
         }
     }
     if (baseline.performance_measured && baseline.validation.passed) {
