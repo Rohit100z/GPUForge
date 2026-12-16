@@ -96,3 +96,13 @@ foreach(workload IN ITEMS matmul vector-add vector-multiply dot-product sum tran
             "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/smoke/${workload}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/benchmark_smoke.cmake")
 endforeach()
+
+add_test(NAME release.version_matches
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+        "-DRELEASE_TAG=v${PROJECT_VERSION}" -P "${PROJECT_SOURCE_DIR}/scripts/check-release-version.cmake")
+math(EXPR next_patch "${PROJECT_VERSION_PATCH} + 1")
+add_test(NAME release.version_mismatch
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+        "-DRELEASE_TAG=v${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${next_patch}"
+        -P "${PROJECT_SOURCE_DIR}/scripts/check-release-version.cmake")
+set_tests_properties(release.version_mismatch PROPERTIES WILL_FAIL TRUE)
