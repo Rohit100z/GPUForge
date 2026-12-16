@@ -1,15 +1,16 @@
 # GPUForge Progress
 
 ## Current phase
-Phases 6 and 7 - Additional Workloads and Software Quality (complete)
+Phases 8 and 9 - Dashboard and distribution
 
 ## Current task
-Ready for review into develop. Phase 8 has not started.
+Implement the static dashboard, verify packaging and prepare deployment.
 
 ## Current branch
-feature/additional-workloads
+feature/dashboard
 
 ## Completed tasks
+- Verified PR #8 merged at 7086d1e, post-merge CI 49730793589 passed. Pulled develop fast-forward only, removed merged feature/additional-workloads locally and remotely and created feature/dashboard.
 - Published the measured data and charts in d2b44b8, corrected documentation encoding in fa70515, and verified schema 1-4 ingestion and matching Phase 6 CSV/JSON plots in 12ea5a7.
 - Added nine benchmark smoke tests, sanitizer support, CMP0135 handling and pre-test discovery in ca02fac. Applied formatting and configured static analysis in ec19646.
 - CI commit 7b75d14 replaced the deprecated MSVC action with native Visual Studio initialization and added OpenCL on/off coverage, analysis, sanitizers and production smoke artifacts. [Run 49729308416](https://github.com/Rohit100z/GPUForge/actions/runs/49729308416) passed all 11 jobs.
@@ -177,7 +178,7 @@ feature/additional-workloads
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- No open Phase 6 or 7 implementation tasks. Review the feature branch before integration.
+- Build the dashboard, validate source data, test browser workflows and verify packages and CI.
 
 ## Build status
 Phase 7 MSVC 2019 x64 Debug and Release builds succeeded with OpenCL enabled and disabled. Production Release printed GPUForge 0.1.0 with tests omitted. Hosted Linux also verified a CPU-only production build.
@@ -283,4 +284,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Review feature/additional-workloads against develop. Do not merge or start Phase 8 without approval.
+Continue Phases 8 and 9 only. No merge, release publication or tagging.
