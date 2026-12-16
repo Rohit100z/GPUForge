@@ -1,15 +1,25 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 4 - OpenCL Integration
+Phase 5 - GPU Kernel Optimization
 
 ## Current task
-Phase 4 complete; awaiting approval before pull-request merge or Phase 5.
+Finishing Phase 5 validation, Release measurements, documentation, and hosted CI.
 
 ## Current branch
-feature/opencl-backend
+perf/gpu-kernel-optimization
 
 ## Completed tasks
+- Phase 4 pull request #6 was merged into develop as a59c1be; post-merge CI run 49628826694 passed all four Windows/MSVC and Ubuntu/GCC Debug/Release jobs.
+- Fast-forwarded local develop, verified feature/opencl-backend was fully merged, deleted the merged branch locally and remotely, and created perf/gpu-kernel-optimization.
+- Implemented the portable OpenCL tiled matrix kernel with cooperative local-memory loads, edge bounds, and uniform workgroup barriers; retained the naive reference kernel.
+- Added runtime device/work-item and kernel-specific workgroup/local-memory checks, bounded 8/16/32 tile selection, shared compiled-kernel caching, and reusable fresh-input buffers.
+- Added explicit OpenCL tiled CLI selection, tuning and buffer-reuse controls, schema-v3 device/timing/speedup exports, and the perf/* CI branch trigger.
+- Added tiled-versus-naive CPU/GPU validation, buffer-growth/reuse tests, unsupported configuration checks, and tuning-selection tests.
+- Corrected OpenCL kernel timing to use command profiling events and made profiling-query failures explicit instead of returning success-shaped zero timings.
+- MSVC OpenCL-enabled Debug and Release suites passed 71/71 tests each, including live Intel Arc kernel and tuning tests.
+- MSVC OpenCL-disabled Debug build passed 71 tests: 64 passed and seven GPU-only tests were explicitly skipped; production-only Release build succeeded with BUILD_TESTING=OFF.
+- Fixed and regression-tested schema-v3 CSV row widths; schema-v3 JSON parsed successfully and legacy Phase 3 plotting remained compatible.
 - Phase 3 pull request #5 was merged into develop as e309f83; post-merge CI run 49612419787 passed all four matrix jobs.
 - Fast-forwarded local develop to origin/develop, verified the Phase 3 feature branch was merged, and deleted feature/benchmark-engine locally and remotely.
 - Created feature/opencl-backend from synchronized develop.
@@ -154,7 +164,10 @@ feature/opencl-backend
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Await approval before creating or merging a pull request or starting Phase 5.
+- Regenerate final Release benchmark exports after switching kernel-only timing to OpenCL profiling events; generate and inspect Phase 5 plots.
+- Update README.md, docs/ARCHITECTURE.md, docs/OPENCL.md, docs/BENCHMARKING.md, and this file with verified results.
+- Finish OpenCL-enabled/disabled Debug and Release plus production-only verification, then commit and push the feature branch.
+- Verify hosted CI when accessible; do not merge the pull request or start Phase 6.
 
 ## Build status
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
