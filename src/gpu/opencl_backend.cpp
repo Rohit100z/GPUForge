@@ -43,8 +43,8 @@ constexpr cl_ulong CL_DEVICE_TYPE_GPU = 1ULL << 2U;
 constexpr cl_ulong CL_QUEUE_PROFILING_ENABLE = 1ULL << 1U;
 constexpr cl_uint CL_CONTEXT_PLATFORM = 0x1084U;
 constexpr cl_uint CL_PROGRAM_BUILD_LOG = 0x1183U;
-constexpr cl_uint CL_PROFILING_COMMAND_START = 0x1280U;
-constexpr cl_uint CL_PROFILING_COMMAND_END = 0x1282U;
+constexpr cl_uint CL_PROFILING_COMMAND_START = 0x1282U;
+constexpr cl_uint CL_PROFILING_COMMAND_END = 0x1283U;
 
 constexpr cl_uint CL_PLATFORM_PROFILE = 0x0900U;
 constexpr cl_uint CL_PLATFORM_VERSION = 0x0901U;
