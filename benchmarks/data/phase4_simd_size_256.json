@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "metadata": {
+    "timestamp_utc": "2026-12-15T19:01:28Z",
+    "gpuforge_version": "0.1.0",
+    "git_commit": "9eea42f",
+    "operating_system": "Windows",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpu_count": 22,
+    "compiler": "MSVC",
+    "compiler_version": "19.29.30159.0",
+    "build_configuration": "Release"
+  },
+  "configuration": {
+    "workload": "matmul",
+    "backend": "cpu",
+    "rows": 256,
+    "inner": 256,
+    "cols": 256,
+    "thread_count": 1,
+    "tile_size": 32,
+    "warmup_iterations": 1,
+    "repetitions": 5,
+    "seed": 5489,
+    "absolute_tolerance": 1.0000000000000001e-05,
+    "relative_tolerance": 0.0001
+  },
+  "results": [
+    {"algorithm": "naive", "execution_mode": "scalar", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":65536,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":1.3557999999999999,"computation":{"sample_count":5,"minimum_ms":33.243299999999998,"maximum_ms":35.065399999999997,"mean_ms":34.170759999999994,"median_ms":34.164200000000001,"standard_deviation_ms":0.64630433264832754},"end_to_end":{"sample_count":5,"minimum_ms":38.954300000000003,"maximum_ms":41.118200000000002,"mean_ms":39.825599999999994,"median_ms":39.706299999999999,"standard_deviation_ms":0.76434909040306964}}, "gflops":0.98196329259284854, "speedup":1},
+    {"algorithm": "simd", "execution_mode": "sse2", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":65536,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "timing": {"initialization_ms":1.3557999999999999,"computation":{"sample_count":5,"minimum_ms":3.5809000000000002,"maximum_ms":5.7384000000000004,"mean_ms":4.6175199999999998,"median_ms":4.4547999999999996,"standard_deviation_ms":0.72211659834129283},"end_to_end":{"sample_count":5,"minimum_ms":4.4206000000000003,"maximum_ms":6.0757000000000003,"mean_ms":5.3580399999999999,"median_ms":5.4485999999999999,"standard_deviation_ms":0.55205262285401746}}, "gflops":7.2667648434657561, "speedup":7.4002408219130604}
+  ]
+}

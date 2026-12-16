@@ -1,0 +1,35 @@
+{
+  "schema_version": 4,
+  "metadata": {
+    "timestamp_utc": "2026-12-16T05:42:33Z",
+    "gpuforge_version": "0.1.0",
+    "git_commit": "605fd27",
+    "operating_system": "Windows",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "logical_cpu_count": 22,
+    "compiler": "MSVC",
+    "compiler_version": "19.29.30159.0",
+    "build_configuration": "Release"
+  },
+  "configuration": {
+    "workload": "grayscale",
+    "backend": "mixed",
+    "rows": 513,
+    "inner": 1,
+    "cols": 769,
+    "thread_count": 4,
+    "tile_size": 32,
+    "warmup_iterations": 1,
+    "repetitions": 5,
+    "seed": 5489,
+    "tune_opencl_workgroup": false,
+    "reuse_opencl_buffers": false,
+    "absolute_tolerance": 1.0000000000000001e-05,
+    "relative_tolerance": 0.0001
+  },
+  "results": [
+    {"algorithm": "naive", "execution_mode": "scalar", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":394497,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "gpu_reference_validation": null, "gpu_configuration": null, "timing": {"initialization_ms":16.349,"computation":{"sample_count":5,"minimum_ms":2.1751999999999998,"maximum_ms":2.8917000000000002,"mean_ms":2.6061199999999998,"median_ms":2.8205,"standard_deviation_ms":0.30155112601348394},"end_to_end":{"sample_count":5,"minimum_ms":13.296200000000001,"maximum_ms":17.857099999999999,"mean_ms":16.51662,"median_ms":17.2334,"standard_deviation_ms":1.66491061309609}}, "million_items_per_second":151.3733059107025, "effective_gb_per_second":2.42197289457124, "gflops":0.75686652955351252, "speedup":null, "gpu_kernel_speedup":null, "gpu_end_to_end_speedup":null},
+    {"algorithm": "parallel", "execution_mode": "std_thread", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":394497,"maximum_absolute_error":0,"mean_absolute_error":0,"mean_squared_error":0,"root_mean_squared_error":0,"maximum_relative_error":0,"message":"Validation passed"}, "gpu_reference_validation": null, "gpu_configuration": null, "timing": {"initialization_ms":16.349,"computation":{"sample_count":5,"minimum_ms":1.4369000000000001,"maximum_ms":2.2155999999999998,"mean_ms":1.77532,"median_ms":1.7464,"standard_deviation_ms":0.25044187668998158},"end_to_end":{"sample_count":5,"minimum_ms":14.712999999999999,"maximum_ms":17.463000000000001,"mean_ms":16.278320000000001,"median_ms":16.6252,"standard_deviation_ms":0.99637852124581672}}, "million_items_per_second":222.21177027240159, "effective_gb_per_second":3.5553883243584257, "gflops":1.1110588513620079, "speedup":null, "gpu_kernel_speedup":null, "gpu_end_to_end_speedup":null},
+    {"algorithm": "opencl", "execution_mode": "opencl", "available": true, "unavailable_reason": null, "validation": {"status":"passed","dimensions_match":true,"contains_non_finite":false,"elements_compared":394497,"maximum_absolute_error":1.1920928955078125e-07,"mean_absolute_error":1.3950552186703359e-08,"mean_squared_error":7.1658259381112915e-16,"root_mean_squared_error":2.6769060383418935e-08,"maximum_relative_error":2.228537401988925e-07,"message":"Validation passed"}, "gpu_reference_validation": null, "gpu_configuration": {"device_name":"Intel(R) Arc(TM) Graphics","device_vendor":"Intel(R) Corporation","device_version":"OpenCL 3.0 NEO ","driver_version":"32.0.101.8860","global_memory_bytes":7285956608,"maximum_allocation_bytes":3642978304,"local_memory_bytes":65536,"device_max_work_group_size":1024,"device_max_work_item_sizes":[1024,1024,1024],"tile_size":0,"global_work_size":[1,394497],"local_work_size":[0,0],"kernel_max_work_group_size":1024,"kernel_preferred_work_group_size_multiple":64,"kernel_local_memory_bytes":0,"required_local_memory_bytes":0,"buffers_reused":false,"program_build_ms":3.8264999999999998,"tuning_ms":0,"kernel_speedup":null,"end_to_end_speedup_vs_naive_gpu":null,"end_to_end_speedup_vs_naive_cpu":0.89244137873891782,"end_to_end_speedup_vs_fastest_cpu":0.86094539729886477}, "timing": {"initialization_ms":255.4768,"computation":{"sample_count":5,"minimum_ms":0.068541000000000005,"maximum_ms":0.155416,"mean_ms":0.12285360000000001,"median_ms":0.14843700000000001,"standard_deviation_ms":0.037548976979939148},"end_to_end":{"sample_count":5,"minimum_ms":18.6892,"maximum_ms":24.914999999999999,"mean_ms":20.464120000000001,"median_ms":19.310400000000001,"standard_deviation_ms":2.3016397201994923},"opencl_host_to_device":{"sample_count":5,"minimum_ms":0.63229100000000005,"maximum_ms":1.287604,"mean_ms":0.89774960000000004,"median_ms":0.82270799999999999,"standard_deviation_ms":0.24561061489976363},"opencl_kernel":{"sample_count":5,"minimum_ms":0.068541000000000005,"maximum_ms":0.155416,"mean_ms":0.12285360000000001,"median_ms":0.14843700000000001,"standard_deviation_ms":0.037548976979939148},"opencl_device_to_host":{"sample_count":5,"minimum_ms":0.055416,"maximum_ms":0.15395800000000001,"mean_ms":0.10641639999999999,"median_ms":0.11833299999999999,"standard_deviation_ms":0.04303376555496858},"opencl_operation_end_to_end":{"sample_count":5,"minimum_ms":3.2286999999999999,"maximum_ms":4.9466999999999999,"mean_ms":3.88408,"median_ms":3.3561999999999999,"standard_deviation_ms":0.73897212504938226}}, "million_items_per_second":3211.1146926097399, "effective_gb_per_second":51.37783508175584, "gflops":16.055573463048702, "speedup":null, "gpu_kernel_speedup":null, "gpu_end_to_end_speedup":null}
+  ]
+}

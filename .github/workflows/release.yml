@@ -1,0 +1,68 @@
+name: Native archives
+
+on:
+  workflow_call:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Initialize MSVC environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC installation missing' }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          foreach ($key in 'INCLUDE','LIB','LIBPATH','VCToolsInstallDir','WindowsSdkDir','WindowsSDKVersion') {
+            $value = [Environment]::GetEnvironmentVariable($key)
+            if (!$value) { throw "Missing MSVC environment variable $key" }
+            "$key=$value" >> $env:GITHUB_ENV
+          }
+          (Split-Path (Get-Command cl.exe).Source) >> $env:GITHUB_PATH
+          (Split-Path (Get-Command rc.exe).Source) >> $env:GITHUB_PATH
+
+      - name: Configure Release
+        run: cmake --preset release -DBUILD_TESTING=OFF
+        env:
+          CXX: ${{ runner.os == 'Windows' && 'cl.exe' || 'g++' }}
+      - name: Compile the native CLI
+        run: cmake --build --preset release --parallel 2
+      - name: Create portable archive and checksum
+        run: cpack --config build/release/CPackConfig.cmake
+      - name: Verify extraction, version and CPU execution
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem build/release/packages -File | Where-Object { $_.Name -match '\.(zip|tar\.gz)$' })
+          if ($packages.Count -ne 1) { throw 'Expected one archive' }
+          $archive = $packages[0]
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME
+            if ($version -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or !$archive.Name.StartsWith("GPUForge-$($version.Substring(1))-")) {
+              throw 'Tag must match the native CMake version'
+            }
+          }
+          cmake "-DARCHIVE=$($archive.FullName)" -P scripts/verify-package.cmake
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GPUForge-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            build/release/packages/*.zip
+            build/release/packages/*.tar.gz
+            build/release/packages/*.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -166,3 +166,14 @@ Complete only extensions that provide meaningful technical value.
 - Prepare accurate resume bullet points.
 - Prepare a concise project explanation.
 Completion criteria: I can independently explain, demonstrate and maintain the project.
+
+## Implementation status
+
+Phases 0-7 are integrated into develop. Phase 8 is implemented on
+`feature/dashboard`. The approved combined Phase 8/9 plan uses ECharts
+for interactive charts and keeps deployment and packaging on this branch.
+
+Phase 9 has verified Windows and Linux Actions artifacts, checksums,
+archive tests and Vercel configuration. A verified public site and an
+approved public release remain outstanding. See [progress](PROGRESS.md)
+and the [deployment handoff](docs/DASHBOARD.md#vercel-handoff).
