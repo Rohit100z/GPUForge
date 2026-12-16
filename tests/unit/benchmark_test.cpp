@@ -28,8 +28,7 @@ gpuforge::benchmark::BenchmarkOptions small_options() {
 
 std::string read_file(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(input),
-                       std::istreambuf_iterator<char>());
+    return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
 }
 
 std::size_t csv_field_count(const std::string& line) {
@@ -50,7 +49,7 @@ std::size_t csv_field_count(const std::string& line) {
 }
 
 class FixedComputationTimer final : public gpuforge::benchmark::ComputationTimer {
-public:
+  public:
     void start() override {
         ++starts;
     }
@@ -82,21 +81,18 @@ TEST(BenchmarkStatisticsTest, UsesMeanOfMiddleSamplesForEvenMedian) {
 
 TEST(BenchmarkStatisticsTest, RejectsEmptyOrNonFiniteSamples) {
     EXPECT_THROW(gpuforge::benchmark::summarize({}), std::invalid_argument);
-    EXPECT_THROW(gpuforge::benchmark::summarize(
-                     {1.0, std::numeric_limits<double>::infinity()}),
+    EXPECT_THROW(gpuforge::benchmark::summarize({1.0, std::numeric_limits<double>::infinity()}),
                  std::invalid_argument);
 }
 
 TEST(BenchmarkStatisticsTest, CalculatesGflopsFromElapsedMilliseconds) {
     EXPECT_DOUBLE_EQ(gpuforge::benchmark::calculate_gflops(100, 100, 100, 2.0), 1.0);
-    EXPECT_THROW(gpuforge::benchmark::calculate_gflops(1, 1, 1, 0.0),
-                 std::invalid_argument);
+    EXPECT_THROW(gpuforge::benchmark::calculate_gflops(1, 1, 1, 0.0), std::invalid_argument);
 }
 
 TEST(BenchmarkStatisticsTest, CalculatesSpeedupFromMeanTimes) {
     EXPECT_DOUBLE_EQ(gpuforge::benchmark::calculate_speedup(12.0, 3.0), 4.0);
-    EXPECT_THROW(gpuforge::benchmark::calculate_speedup(0.0, 3.0),
-                 std::invalid_argument);
+    EXPECT_THROW(gpuforge::benchmark::calculate_speedup(0.0, 3.0), std::invalid_argument);
 }
 
 TEST(BenchmarkInputsTest, UsesSeededDeterministicValues) {
@@ -117,8 +113,7 @@ TEST(BenchmarkInputsTest, UsesSeededDeterministicValues) {
 
 TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
     const auto report =
-        gpuforge::benchmark::run_benchmark(small_options(),
-                                           gpuforge::benchmark::all_algorithms());
+        gpuforge::benchmark::run_benchmark(small_options(), gpuforge::benchmark::all_algorithms());
 
     ASSERT_EQ(report.results.size(), 8U);
     ASSERT_EQ(report.results.front().algorithm, gpuforge::benchmark::Algorithm::naive);
@@ -146,8 +141,8 @@ TEST(BenchmarkRunnerTest, ValidatesAllAvailableAlgorithmsOnRectangularInputs) {
 }
 
 TEST(BenchmarkRunnerTest, IncludesNaiveBaselineForSingleOptimizedSelection) {
-    const auto report = gpuforge::benchmark::run_benchmark(
-        small_options(), {gpuforge::benchmark::Algorithm::tiled});
+    const auto report = gpuforge::benchmark::run_benchmark(small_options(),
+                                                           {gpuforge::benchmark::Algorithm::tiled});
 
     ASSERT_EQ(report.results.size(), 2U);
     EXPECT_EQ(report.results[0].algorithm, gpuforge::benchmark::Algorithm::naive);
@@ -163,8 +158,8 @@ TEST(BenchmarkRunnerTest, ValidatesTiledOpenClAgainstCpuAndNaiveGpu) {
     auto options = small_options();
     options.tile_size = 8;
     options.repetitions = 3;
-    const auto report = gpuforge::benchmark::run_benchmark(
-        options, {gpuforge::benchmark::Algorithm::opencl_tiled});
+    const auto report =
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::opencl_tiled});
 
     ASSERT_EQ(report.results.size(), 3U);
     const auto& naive_gpu = report.results[1];
@@ -192,14 +187,13 @@ TEST(BenchmarkRunnerTest, SelectsSupportedOpenClTileDuringBoundedTuning) {
 
     auto options = small_options();
     options.tune_opencl_workgroup = true;
-    const auto report = gpuforge::benchmark::run_benchmark(
-        options, {gpuforge::benchmark::Algorithm::opencl_tiled});
+    const auto report =
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::opencl_tiled});
 
     ASSERT_EQ(report.results.size(), 3U);
     const auto& result = report.results.back();
     ASSERT_TRUE(result.validation.passed) << result.validation.message;
-    ASSERT_TRUE(result.gpu_reference_validation.passed)
-        << result.gpu_reference_validation.message;
+    ASSERT_TRUE(result.gpu_reference_validation.passed) << result.gpu_reference_validation.message;
     EXPECT_TRUE(result.gpu_tile_size == 8U || result.gpu_tile_size == 16U ||
                 result.gpu_tile_size == 32U);
     EXPECT_GT(result.tuning_milliseconds, 0.0);
@@ -223,13 +217,11 @@ TEST(BenchmarkRunnerTest, AcceptsAnInjectedComputationTimer) {
 
 TEST(BenchmarkRunnerTest, MarksDisabledOptionalBackendsUnavailable) {
     for (gpuforge::benchmark::Algorithm algorithm :
-         {gpuforge::benchmark::Algorithm::openmp,
-          gpuforge::benchmark::Algorithm::simd}) {
+         {gpuforge::benchmark::Algorithm::openmp, gpuforge::benchmark::Algorithm::simd}) {
         if (gpuforge::benchmark::algorithm_available(algorithm)) {
             continue;
         }
-        const auto report =
-            gpuforge::benchmark::run_benchmark(small_options(), {algorithm});
+        const auto report = gpuforge::benchmark::run_benchmark(small_options(), {algorithm});
         ASSERT_EQ(report.results.size(), 2U);
         const auto& result = report.results.back();
         EXPECT_FALSE(result.available);
@@ -241,32 +233,32 @@ TEST(BenchmarkRunnerTest, MarksDisabledOptionalBackendsUnavailable) {
 TEST(BenchmarkRunnerTest, RejectsInvalidConfigurations) {
     auto options = small_options();
     options.rows = 0;
-    EXPECT_THROW(gpuforge::benchmark::run_benchmark(
-                     options, {gpuforge::benchmark::Algorithm::naive}),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::naive}),
+        std::invalid_argument);
 
     options = small_options();
     options.repetitions = 0;
-    EXPECT_THROW(gpuforge::benchmark::run_benchmark(
-                     options, {gpuforge::benchmark::Algorithm::naive}),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::naive}),
+        std::invalid_argument);
 
     options = small_options();
     options.tile_size = 0;
-    EXPECT_THROW(gpuforge::benchmark::run_benchmark(
-                     options, {gpuforge::benchmark::Algorithm::naive}),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::naive}),
+        std::invalid_argument);
 
     options = small_options();
     options.thread_count = 0;
-    EXPECT_THROW(gpuforge::benchmark::run_benchmark(
-                     options, {gpuforge::benchmark::Algorithm::naive}),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        gpuforge::benchmark::run_benchmark(options, {gpuforge::benchmark::Algorithm::naive}),
+        std::invalid_argument);
 }
 
 TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
-    auto report = gpuforge::benchmark::run_benchmark(
-        small_options(), {gpuforge::benchmark::Algorithm::naive});
+    auto report = gpuforge::benchmark::run_benchmark(small_options(),
+                                                     {gpuforge::benchmark::Algorithm::naive});
     report.metadata.cpu_model = "Test \"CPU\"";
     report.results.front().speedup_available = false;
     report.results.front().speedup = 4.0;
@@ -275,10 +267,8 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
     const std::filesystem::path json_path = base.string() + ".json";
     const std::filesystem::path csv_path = base.string() + ".csv";
 
-    gpuforge::benchmark::export_report(report, json_path,
-                                       gpuforge::benchmark::ExportFormat::json);
-    gpuforge::benchmark::export_report(report, csv_path,
-                                       gpuforge::benchmark::ExportFormat::csv);
+    gpuforge::benchmark::export_report(report, json_path, gpuforge::benchmark::ExportFormat::json);
+    gpuforge::benchmark::export_report(report, csv_path, gpuforge::benchmark::ExportFormat::csv);
 
     const std::string json = read_file(json_path);
     const std::string csv = read_file(csv_path);
@@ -294,8 +284,7 @@ TEST(BenchmarkExportTest, WritesVersionedJsonAndCsvReports) {
     const std::size_t row_end = csv.find('\n', header_end + 1);
     ASSERT_NE(row_end, std::string::npos);
     EXPECT_EQ(csv_field_count(csv.substr(0, header_end)),
-              csv_field_count(csv.substr(header_end + 1,
-                                         row_end - header_end - 1)));
+              csv_field_count(csv.substr(header_end + 1, row_end - header_end - 1)));
 
     std::filesystem::remove(json_path);
     std::filesystem::remove(csv_path);

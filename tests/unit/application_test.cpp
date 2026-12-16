@@ -34,11 +34,8 @@ int run_application(CliOutput& streams, std::initializer_list<const char*> argum
     }
     argv.push_back(nullptr);
 
-    return gpuforge::core::run_application(
-        static_cast<int>(argv.size() - 1),
-        argv.data(),
-        streams.output,
-        streams.error);
+    return gpuforge::core::run_application(static_cast<int>(argv.size() - 1), argv.data(),
+                                           streams.output, streams.error);
 }
 
 TEST(ApplicationTest, NameAndVersion) {
@@ -52,9 +49,8 @@ TEST(ApplicationTest, NoArguments) {
 
     EXPECT_EQ(exit_code, 0);
     EXPECT_TRUE(streams.error.str().empty());
-    EXPECT_EQ(streams.output.str(),
-              std::string("GPUForge ") + GPUFORGE_TEST_VERSION +
-                  "\nHigh-performance heterogeneous computing suite\n");
+    EXPECT_EQ(streams.output.str(), std::string("GPUForge ") + GPUFORGE_TEST_VERSION +
+                                        "\nHigh-performance heterogeneous computing suite\n");
 }
 
 TEST(ApplicationTest, HelpArguments) {
@@ -85,9 +81,8 @@ TEST(ApplicationTest, UnknownArgument) {
 
     EXPECT_EQ(exit_code, 2);
     EXPECT_TRUE(streams.output.str().empty());
-    EXPECT_EQ(streams.error.str(),
-              "Error: unknown argument '--unknown'.\n"
-              "Run 'gpuforge --help' for usage.\n");
+    EXPECT_EQ(streams.error.str(), "Error: unknown argument '--unknown'.\n"
+                                   "Run 'gpuforge --help' for usage.\n");
 }
 
 TEST(ApplicationTest, ExtraArguments) {
@@ -96,31 +91,39 @@ TEST(ApplicationTest, ExtraArguments) {
 
     EXPECT_EQ(exit_code, 2);
     EXPECT_TRUE(streams.output.str().empty());
-    EXPECT_EQ(streams.error.str(),
-              "Error: unexpected extra arguments.\n"
-              "Run 'gpuforge --help' for usage.\n");
+    EXPECT_EQ(streams.error.str(), "Error: unexpected extra arguments.\n"
+                                   "Run 'gpuforge --help' for usage.\n");
 }
 
 TEST(ApplicationTest, RejectsInvalidOpenClBufferReuseSetting) {
     CliOutput streams;
-    const int exit_code = run_application(
-        streams, {"benchmark", "--reuse-buffers", "sometimes"});
+    const int exit_code = run_application(streams, {"benchmark", "--reuse-buffers", "sometimes"});
 
     EXPECT_EQ(exit_code, 2);
     EXPECT_TRUE(streams.output.str().empty());
-    EXPECT_EQ(streams.error.str(),
-              "Error: --reuse-buffers must be on or off.\n");
+    EXPECT_EQ(streams.error.str(), "Error: --reuse-buffers must be on or off.\n");
 }
 
 TEST(ApplicationTest, RejectsWorkgroupTuningWithoutOpenClAlgorithm) {
     CliOutput streams;
-    const int exit_code = run_application(
-        streams, {"benchmark", "--backend", "cpu", "--tune-workgroup"});
+    const int exit_code =
+        run_application(streams, {"benchmark", "--backend", "cpu", "--tune-workgroup"});
 
     EXPECT_EQ(exit_code, 2);
     EXPECT_TRUE(streams.output.str().empty());
-    EXPECT_EQ(streams.error.str(),
-              "Error: --tune-workgroup requires an OpenCL algorithm.\n");
+    EXPECT_EQ(streams.error.str(), "Error: --tune-workgroup requires an OpenCL algorithm.\n");
 }
 
 } // namespace
+
+TEST(WorkloadCli, RejectsMismatchedOptions) {
+    CliOutput streams;
+    EXPECT_EQ(
+        run_application(streams, {"benchmark", "--workload", "sum", "--rows", "3", "--cols", "5"}),
+        2);
+    EXPECT_EQ(run_application(streams, {"benchmark", "--workload", "sobel", "--tile-size", "8"}),
+              2);
+    EXPECT_EQ(run_application(
+                  streams, {"benchmark", "--workload", "transpose", "--rows", "5", "--cols", "3"}),
+              0);
+}

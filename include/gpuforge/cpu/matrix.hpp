@@ -7,7 +7,7 @@ namespace gpuforge::cpu {
 
 // Row-major storage with checked element access; zero dimensions are allowed.
 class Matrix {
-public:
+  public:
     Matrix() = default;
     Matrix(std::size_t rows, std::size_t cols);
     Matrix(std::size_t rows, std::size_t cols, float initial_value);
@@ -33,7 +33,7 @@ public:
     float& operator()(std::size_t row, std::size_t col);
     const float& operator()(std::size_t row, std::size_t col) const;
 
-private:
+  private:
     static std::size_t checked_element_count(std::size_t rows, std::size_t cols);
     std::size_t checked_index(std::size_t row, std::size_t col) const;
 

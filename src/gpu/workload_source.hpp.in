@@ -1,0 +1,7 @@
+#pragma once
+namespace gpuforge::gpu {
+inline constexpr char workload_source[] = R"CLC(
+@VECTOR_ADD_SOURCE@
+@WORKLOAD_SOURCE@
+)CLC";
+}

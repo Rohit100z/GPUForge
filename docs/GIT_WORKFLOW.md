@@ -7,6 +7,10 @@
 - `feature/*`: new features and workloads.
 - `perf/*`: performance optimization experiments.
 - `ci/*`: build and automation improvements.
+- `fix/*`, `test/*` and `docs/*`: corrections, tests and documentation.
+
+CI runs on pushes to these branches and pull requests targeting `develop`
+or `main`. Phases 6 and 7 share `feature/additional-workloads` by approval.
 
 ## Commit convention
 

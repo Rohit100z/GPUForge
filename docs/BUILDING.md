@@ -1,10 +1,8 @@
 # Building GPUForge
 
-This guide covers the project as it exists today: a C++17 core library, a
-row-major matrix storage type, naive, cache-aware, tiled, and multithreaded
-matrix multiplication, optional OpenMP and SSE2 SIMD backends, the CLI, and
-tests. The CPU benchmarking engine, numerical validation, CSV/JSON exports,
-and Python visualizations are also available. GPU execution is not implemented.
+GPUForge builds a C++17 library and CLI for CPU and optional OpenCL
+benchmarks. See [additional workloads](WORKLOADS.md) for vector, reduction,
+transpose and image commands.
 
 ## Prerequisites
 
@@ -219,21 +217,40 @@ unavailable and GPU-dependent tests are skipped. An explicit
 The version is defined once by CMake's `project(... VERSION ...)` value and is
 used by the application and tests.
 
-## Current limitations
+## Quality checks
 
-The CLI exposes application/build information, workload/backend listings,
-and CPU matrix benchmark commands. The CPU library provides matrix storage,
-naive multiplication, cache-aware `i-k-j`, tiled, standard-thread, optional
-OpenMP, and compiler-detected SSE2 SIMD implementations. Set
-`GPUFORGE_ENABLE_OPENMP=OFF` or
-`GPUFORGE_ENABLE_SIMD=OFF` to disable those backends; their public APIs use
-portable scalar fallbacks. CPU benchmarking, numerical validation, result
-export, and visualization are implemented; consult
-[BENCHMARKING.md](BENCHMARKING.md) for commands, methodology, actual results,
-and interpretation. OpenCL vector and naive matmul kernels, dynamic runtime
-detection, and profiling boundaries are implemented. Tiled GPU kernels,
-local-memory optimization, GPU performance tuning, and a web dashboard remain
-planned in later phases of [ROADMAP.md](../ROADMAP.md).
+CTest uses GoogleTest discovery before execution with a 90-second discovery
+timeout. Keep `--no-tests=error`. Eight cases skip explicitly without a GPU.
+The nine `benchmark.smoke.*` tests use tiny CPU workloads, validate both
+export formats and impose no performance thresholds. Run them alone with
+`ctest --test-dir build/release -R '^benchmark[.]smoke' --output-on-failure --no-tests=error`.
+
+The [CI workflow](../.github/workflows/ci.yml) runs the full MSVC/GCC,
+Debug/Release and OpenCL ON/OFF matrix. Windows initializes the installed
+Visual Studio developer shell using vswhere. CMake selects CMP0135 NEW when
+available and retains CMake 3.20 compatibility. The reusable
+[production job](../.github/workflows/benchmark.yml) verifies a test-free
+Release build, checks CPU exports and keeps smoke artifacts for seven days.
+Hosted timings are unsuitable as performance baselines.
+
+On Linux with Clang 18 and Ninja, use a separate tree for combined ASan and
+UBSan. Clang or GCC is required. Findings terminate the run.
+
+```bash
+CC=clang-18 CXX=clang++-18 cmake -S . -B build/sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug -DGPUFORGE_ENABLE_SANITIZERS=ON -DGPUFORGE_ENABLE_OPENCL=OFF
+cmake --build build/sanitize --parallel 2
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ctest --test-dir build/sanitize --output-on-failure --no-tests=error
+```
+
+Use clang-format 12 (CI pins 12.0.1 to match the local LLVM major) and
+clang-tidy 18 for production translation units. Static analysis uses a
+compilation database so generated OpenCL headers and build flags resolve.
+
+```bash
+git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format --dry-run --Werror
+cmake -S . -B build/analysis -G Ninja -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=OFF
+git ls-files -z 'src/*.cpp' | xargs -0 clang-tidy-18 -p build/analysis
+```
 
 ## Benchmark command
 

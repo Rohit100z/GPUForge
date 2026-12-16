@@ -14,16 +14,7 @@
 
 namespace gpuforge::benchmark {
 
-enum class Algorithm {
-    naive,
-    ikj,
-    tiled,
-    parallel,
-    openmp,
-    simd,
-    opencl,
-    opencl_tiled
-};
+enum class Algorithm { naive, ikj, tiled, parallel, openmp, simd, opencl, opencl_tiled };
 
 struct BenchmarkOptions {
     std::size_t rows = 512;
@@ -37,6 +28,7 @@ struct BenchmarkOptions {
     bool tune_opencl_workgroup = false;
     bool reuse_opencl_buffers = true;
     NumericalTolerances tolerances;
+    Workload workload = Workload::matmul;
 };
 
 struct BenchmarkResult {
@@ -52,6 +44,9 @@ struct BenchmarkResult {
     SummaryStatistics computation;
     SummaryStatistics end_to_end;
     double gflops = 0.0;
+    bool has_flops = true;
+    double million_items_per_second = 0.0;
+    double effective_gb_per_second = 0.0;
     double speedup = 0.0;
     bool opencl_kernel_speedup_available = false;
     double opencl_kernel_speedup = 0.0;
@@ -88,10 +83,9 @@ const char* algorithm_execution_mode(Algorithm algorithm) noexcept;
 bool algorithm_available(Algorithm algorithm) noexcept;
 const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept;
 std::vector<Algorithm> all_algorithms();
-std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows,
-                                                    std::size_t inner,
-                                                    std::size_t cols,
-                                                    std::uint32_t seed);
+std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows, std::size_t inner,
+                                                    std::size_t cols, std::uint32_t seed);
+BenchmarkReport run_workload(BenchmarkOptions options, bool include_opencl);
 BenchmarkReport run_benchmark(const BenchmarkOptions& options,
                               const std::vector<Algorithm>& algorithms,
                               ComputationTimer* computation_timer = nullptr);

@@ -7,6 +7,10 @@ on:
       - develop
       - feature/**
       - perf/**
+      - fix/**
+      - test/**
+      - docs/**
+      - ci/**
   pull_request:
     branches:
       - main
@@ -18,40 +22,28 @@ permissions:
 
 jobs:
   build-and-test:
-    name: ${{ matrix.os }} / ${{ matrix.compiler }} / ${{ matrix.build_type }}
+    name: ${{ matrix.os }} / ${{ matrix.compiler }} / ${{ matrix.preset }} / OpenCL ${{ matrix.opencl }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-latest, ubuntu-24.04]
+        preset: [debug, release]
+        opencl: ["ON", "OFF"]
         include:
           - os: windows-latest
             compiler: MSVC
-            build_type: Debug
-            preset: debug
             cc: cl.exe
             cxx: cl.exe
-          - os: windows-latest
-            compiler: MSVC
-            build_type: Release
-            preset: release
-            cc: cl.exe
-            cxx: cl.exe
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             compiler: GCC
-            build_type: Debug
-            preset: debug
-            cc: gcc
-            cxx: g++
-          - os: ubuntu-latest
-            compiler: GCC
-            build_type: Release
-            preset: release
             cc: gcc
             cxx: g++
     env:
       BUILD_PRESET: ${{ matrix.preset }}
-      BUILD_TESTING: ON
+      BUILD_TESTING: "ON"
+      OPENCL: ${{ matrix.opencl }}
       CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
     steps:
@@ -60,9 +52,19 @@ jobs:
 
       - name: Initialize MSVC environment
         if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
-        with:
-          arch: x64
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'MSVC installation missing' }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          foreach ($key in 'INCLUDE','LIB','LIBPATH','VCToolsInstallDir','WindowsSdkDir','WindowsSDKVersion') {
+            $value = [Environment]::GetEnvironmentVariable($key)
+            if (!$value) { throw "Missing MSVC environment variable $key" }
+            "$key=$value" >> $env:GITHUB_ENV
+          }
+          (Split-Path (Get-Command cl.exe).Source) >> $env:GITHUB_PATH
+          (Split-Path (Get-Command rc.exe).Source) >> $env:GITHUB_PATH
 
       - name: Verify Windows toolchain
         if: runner.os == 'Windows'
@@ -95,13 +97,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         # Each matrix job starts on a clean hosted runner, so preset build trees have no cached compiler.
-        run: cmake --preset "$env:BUILD_PRESET" -DBUILD_TESTING="$env:BUILD_TESTING"
+        run: cmake --preset "$env:BUILD_PRESET" -DBUILD_TESTING="$env:BUILD_TESTING" -DGPUFORGE_ENABLE_OPENCL="$env:OPENCL"
 
       - name: Configure Linux
         if: runner.os == 'Linux'
         shell: bash
         # Each matrix job starts on a clean hosted runner, so preset build trees have no cached compiler.
-        run: cmake --preset "$BUILD_PRESET" -DBUILD_TESTING="$BUILD_TESTING"
+        run: cmake --preset "$BUILD_PRESET" -DBUILD_TESTING="$BUILD_TESTING" -DGPUFORGE_ENABLE_OPENCL="$OPENCL"
 
       - name: Verify MSVC compiler identity
         if: runner.os == 'Windows'
@@ -141,3 +143,37 @@ jobs:
 
       - name: Test
         run: ctest --preset "${{ matrix.preset }}" --output-on-failure --no-tests=error
+
+  quality:
+    name: Formatting and static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Check formatting with clang-format 12
+        run: |
+          python3 -m venv "$RUNNER_TEMP/format"
+          "$RUNNER_TEMP/format/bin/pip" install --only-binary=:all: clang-format==12.0.1
+          git ls-files -z '*.cpp' '*.hpp' | xargs -0 "$RUNNER_TEMP/format/bin/clang-format" --dry-run --Werror
+      - name: Analyze production sources
+        run: |
+          cmake -S . -B build/analysis -G Ninja -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DBUILD_TESTING=OFF
+          git ls-files -z 'src/*.cpp' | xargs -0 clang-tidy-18 -p build/analysis
+
+  sanitize:
+    name: Linux Clang ASan and UBSan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: clang-18
+      CXX: clang++-18
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - run: cmake --preset debug -DGPUFORGE_ENABLE_SANITIZERS=ON -DGPUFORGE_ENABLE_OPENCL=OFF
+      - run: cmake --build --preset debug --parallel 2
+      - run: ctest --preset debug --output-on-failure --no-tests=error
+
+  production:
+    uses: ./.github/workflows/benchmark.yml

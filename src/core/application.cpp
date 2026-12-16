@@ -6,6 +6,7 @@
 #include "gpuforge/cpu/matrix_multiplication.hpp"
 #include "gpuforge/gpu/opencl_backend.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
@@ -41,12 +42,13 @@ void print_help(std::ostream& output) {
     output << "  info                         Show build and hardware information\n";
     output << "  list-workloads               List available workloads\n";
     output << "  list-backends                List available CPU backends\n";
-    output << "  benchmark --workload matmul  Benchmark matrix multiplication\n\n";
+    output << "  benchmark --workload NAME    Benchmark a listed workload (default: matmul)\n\n";
     output << "Benchmark options:\n";
     output << "  --backend cpu|opencl         Select the CPU or OpenCL backend\n";
-    output << "  --size N                     Benchmark an NxN square matrix\n";
-    output << "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n";
-    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, opencl-tiled, all\n";
+    output << "  --size N                     Vector length or square side\n";
+    output << "  --rows M --inner K --cols N  Omit --inner for transpose and images\n";
+    output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, "
+              "opencl-tiled, all\n";
     output << "  --warmups N                  Warmup iterations (default: 1)\n";
     output << "  --repetitions N              Measured iterations (default: 3)\n";
     output << "  --threads N                  Worker threads (default: 1)\n";
@@ -64,8 +66,7 @@ void print_help(std::ostream& output) {
 }
 
 void print_info(std::ostream& output) {
-    const gpuforge::benchmark::BenchmarkMetadata metadata =
-        gpuforge::benchmark::collect_metadata();
+    const gpuforge::benchmark::BenchmarkMetadata metadata = gpuforge::benchmark::collect_metadata();
     output << project_name << " " << project_version << '\n';
     output << "Operating system: " << metadata.operating_system << '\n';
     output << "CPU: " << metadata.cpu_model << '\n';
@@ -95,6 +96,9 @@ void print_info(std::ostream& output) {
 
 void print_workloads(std::ostream& output) {
     output << "matmul  Dense float32 matrix multiplication\n";
+    for (auto name : workload_names)
+        if (name != "matmul")
+            output << name << '\n';
 }
 
 void print_backends(std::ostream& output) {
@@ -110,14 +114,12 @@ void print_backends(std::ostream& output) {
                    : "unavailable (portable fallback is not reported as SIMD)")
            << '\n';
     output << "opencl: "
-           << (gpuforge::gpu::opencl_available()
-                   ? "available (OpenCL GPU implementation)"
-                   : "unavailable (no GPU runtime/device)")
+           << (gpuforge::gpu::opencl_available() ? "available (OpenCL GPU implementation)"
+                                                 : "unavailable (no GPU runtime/device)")
            << '\n';
 }
 
-template <typename Integer>
-bool parse_unsigned(std::string_view text, Integer& value) {
+template <typename Integer> bool parse_unsigned(std::string_view text, Integer& value) {
     static_assert(std::numeric_limits<Integer>::is_integer &&
                   !std::numeric_limits<Integer>::is_signed);
     if (text.empty()) {
@@ -185,19 +187,35 @@ const char* validation_status(const gpuforge::benchmark::BenchmarkResult& result
 void print_report(const BenchmarkReport& report, std::ostream& output) {
     const BenchmarkOptions& options = report.options;
     output << std::fixed << std::setprecision(3);
-    output << "matmul " << options.rows << 'x' << options.inner << " * "
-           << options.inner << 'x' << options.cols << "; warmups="
-           << options.warmup_iterations << "; repetitions=" << options.repetitions
-           << "; threads=" << options.thread_count << "; tile_size="
-           << options.tile_size << "; seed=" << options.seed << '\n';
+    if (options.workload != Workload::matmul) {
+        output << workload_name(options.workload) << ' ' << options.rows << 'x' << options.cols
+               << "\nalgorithm,status,compute_median_ms,total_median_ms,Mitems/s,GB/"
+                  "s,GFLOPS,max_abs_error\n";
+        output << std::setprecision(6);
+        for (const auto& r : report.results) {
+            output << benchmark::algorithm_name(r.algorithm) << ',' << validation_status(r);
+            if (r.performance_measured) {
+                output << ',' << r.computation.median << ',' << r.end_to_end.median << ','
+                       << r.million_items_per_second << ',' << r.effective_gb_per_second << ',';
+                if (r.has_flops)
+                    output << r.gflops;
+                output << ',' << r.validation.maximum_absolute_error;
+            }
+            output << '\n';
+        }
+        return;
+    }
+    output << "matmul " << options.rows << 'x' << options.inner << " * " << options.inner << 'x'
+           << options.cols << "; warmups=" << options.warmup_iterations
+           << "; repetitions=" << options.repetitions << "; threads=" << options.thread_count
+           << "; tile_size=" << options.tile_size << "; seed=" << options.seed << '\n';
     output << "algorithm,status,mean_ms,median_ms,gflops,cpu_speedup,max_abs_error,"
               "gpu_tile,kernel_ms,gpu_kernel_speedup,gpu_end_to_end_speedup,"
               "cpu_naive_end_to_end_speedup,cpu_fastest_end_to_end_speedup\n";
     for (const gpuforge::benchmark::BenchmarkResult& result : report.results) {
         output << gpuforge::benchmark::algorithm_name(result.algorithm) << ',';
         if (!result.available) {
-            output << "unavailable: " << result.unavailable_reason
-                   << ",,,,,,,,,,,\n";
+            output << "unavailable: " << result.unavailable_reason << ",,,,,,,,,,,\n";
             continue;
         }
         if (!result.performance_measured) {
@@ -211,8 +229,7 @@ void print_report(const BenchmarkReport& report, std::ostream& output) {
         }
         output << ',' << result.validation.maximum_absolute_error << ',';
         const bool opencl_algorithm =
-            result.algorithm == Algorithm::opencl ||
-            result.algorithm == Algorithm::opencl_tiled;
+            result.algorithm == Algorithm::opencl || result.algorithm == Algorithm::opencl_tiled;
         if (opencl_algorithm) {
             if (result.gpu_tile_size != 0) {
                 output << result.gpu_tile_size;
@@ -240,14 +257,9 @@ void print_report(const BenchmarkReport& report, std::ostream& output) {
     }
 }
 
-enum class RequestedFormat {
-    json,
-    csv,
-    both
-};
+enum class RequestedFormat { json, csv, both };
 
-std::filesystem::path formatted_path(std::filesystem::path base,
-                                     const char* extension) {
+std::filesystem::path formatted_path(std::filesystem::path base, const char* extension) {
     if (base.has_extension()) {
         base.replace_extension();
     }
@@ -255,8 +267,7 @@ std::filesystem::path formatted_path(std::filesystem::path base,
     return base;
 }
 
-int run_benchmark_command(int argc, char* argv[], std::ostream& output,
-                          std::ostream& error) {
+int run_benchmark_command(int argc, char* argv[], std::ostream& output, std::ostream& error) {
     BenchmarkOptions options;
     std::size_t square_size = 512;
     std::size_t rows = 0;
@@ -296,10 +307,12 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         const std::string_view value(argv[++index]);
 
         if (option == "--workload") {
-            if (value != "matmul") {
+            const auto found = std::find(workload_names.begin(), workload_names.end(), value);
+            if (found == workload_names.end()) {
                 error << "Error: unsupported workload '" << value << "'.\n";
                 return 2;
             }
+            options.workload = static_cast<Workload>(found - workload_names.begin());
         } else if (option == "--backend") {
             if (value == "opencl") {
                 backend_opencl = true;
@@ -411,7 +424,22 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         error << "Error: use either --size or all three rectangular dimensions.\n";
         return 2;
     }
-    if (rows_was_set || inner_was_set || cols_was_set) {
+    const bool additional = options.workload != Workload::matmul;
+    if (additional) {
+        const Shape shape{options.workload, 1, 1};
+        if (inner_was_set || rows_was_set != cols_was_set || (shape.vector() && rows_was_set)) {
+            error << "Error: use --size N for vectors or --rows M --cols N for images and "
+                     "transpose.\n";
+            return 2;
+        }
+        if (seen_options.count("--tile-size") || seen_options.count("--reuse-buffers") ||
+            seen_options.count("--algorithm") || options.tune_opencl_workgroup) {
+            error << "Error: algorithm, tile, tuning and buffer options require matmul.\n";
+            return 2;
+        }
+        options.rows = shape.vector() ? 1 : (rows_was_set ? rows : square_size);
+        options.cols = cols_was_set ? cols : square_size;
+    } else if (rows_was_set || inner_was_set || cols_was_set) {
         if (!rows_was_set || !inner_was_set || !cols_was_set) {
             error << "Error: --rows, --inner, and --cols must be provided together.\n";
             return 2;
@@ -429,8 +457,7 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         return 2;
     }
     if (options.tune_opencl_workgroup && !backend_opencl && !algorithm_all &&
-        selected_algorithm != Algorithm::opencl_tiled &&
-        selected_algorithm != Algorithm::opencl) {
+        selected_algorithm != Algorithm::opencl_tiled && selected_algorithm != Algorithm::opencl) {
         error << "Error: --tune-workgroup requires an OpenCL algorithm.\n";
         return 2;
     }
@@ -452,16 +479,16 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
             return 2;
         }
     } else {
-        algorithms =
-            algorithm_all ? gpuforge::benchmark::all_algorithms()
-                          : std::vector<Algorithm>{selected_algorithm};
+        algorithms = algorithm_all ? gpuforge::benchmark::all_algorithms()
+                                   : std::vector<Algorithm>{selected_algorithm};
         if (selected_algorithm == Algorithm::opencl) {
             algorithms = {Algorithm::opencl};
         }
     }
     BenchmarkReport report;
     try {
-        report = gpuforge::benchmark::run_benchmark(options, algorithms);
+        report = additional ? benchmark::run_workload(options, backend_opencl)
+                            : benchmark::run_benchmark(options, algorithms);
         print_report(report, output);
         if (output_was_set) {
             if (format == RequestedFormat::json || format == RequestedFormat::both) {
@@ -505,8 +532,7 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
     }
     if (!algorithm_all && !report.results.back().available) {
         error << "Error: "
-              << gpuforge::benchmark::algorithm_unavailable_reason(
-                     report.results.back().algorithm)
+              << gpuforge::benchmark::algorithm_unavailable_reason(report.results.back().algorithm)
               << '\n';
         return 3;
     }

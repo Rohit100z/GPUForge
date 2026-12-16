@@ -1,15 +1,21 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 5 - GPU Kernel Optimization (complete)
+Phases 6 and 7 - Additional Workloads and Software Quality (complete)
 
 ## Current task
-Ready for review into develop. No phase transition authorized.
+Ready for review into develop. Phase 8 has not started.
 
 ## Current branch
-perf/gpu-kernel-optimization
+feature/additional-workloads
 
 ## Completed tasks
+- Published the measured data and charts in d2b44b8, corrected documentation encoding in fa70515, and verified schema 1-4 ingestion and matching Phase 6 CSV/JSON plots in 12ea5a7.
+- Added nine benchmark smoke tests, sanitizer support, CMP0135 handling and pre-test discovery in ca02fac. Applied formatting and configured static analysis in ec19646.
+- CI commit 7b75d14 replaced the deprecated MSVC action with native Visual Studio initialization and added OpenCL on/off coverage, analysis, sanitizers and production smoke artifacts. [Run 49729308416](https://github.com/Rohit100z/GPUForge/actions/runs/49729308416) passed all 11 jobs.
+- Verified Phase 5 PR #7 merged at 67ea64f and post-merge run 49726851639 passed. Fast-forwarded develop, removed the merged performance branch locally and remotely, and branched feature/additional-workloads.
+- Implemented eight portable CPU workloads (67dfdb2), profiled GPU equivalents (8c728ee) and CLI, validation and schema 4 integration (605fd27). Release passed 77/77 with Intel Arc.
+- Measured one and four CPU workers against OpenCL. All 32 results passed across eight workloads and a 512-square matmul comparison. See docs/WORKLOADS.md.
 - Fixed JSON-only plotting and mean/median labels in 82c1b9a. Updated architecture and OpenCL guidance in 92d71fe. Recorded 17 audited CSV/JSON pairs and seven inspected plots in d8ef0ef.
 - All 136 Release rows passed. Maximum absolute error was 1.90735e-5 against CPU and zero for tiled versus naive GPU. Verified event sums against operation means, throughput, median ratios, and CSV/JSON agreement. Historical schema 1/2 checks covered 94 more records.
 - Tile 16 won both dedicated sweeps. At 1024 the tile-32 size run gave 1.95x kernel and 1.20x total speedup over naive OpenCL, with 8.87x total speedup over one-worker SSE2. Separate runs varied. See [Phase 5 results](docs/BENCHMARKING.md#phase-5-gpu-optimization).
@@ -171,9 +177,10 @@ perf/gpu-kernel-optimization
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- No outstanding Phase 5 implementation. Review the feature branch and [latest CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml?query=branch%3Aperf%2Fgpu-kernel-optimization) before integration.
+- No open Phase 6 or 7 implementation tasks. Review the feature branch before integration.
 
 ## Build status
+Phase 7 MSVC 2019 x64 Debug and Release builds succeeded with OpenCL enabled and disabled. Production Release printed GPUForge 0.1.0 with tests omitted. Hosted Linux also verified a CPU-only production build.
 Phase 5 recovery used the MSVC 2019 x64 shell, Ninja and CMake. Rebuilt Debug and Release with OpenCL enabled and disabled. The production Release build with BUILD_TESTING=OFF printed GPUForge 0.1.0.
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
 Phase 1 foundation verified: CMake configured and built the `msvc-x64-debug` preset with MSVC/Ninja. The `gpuforge.exe` executable ran successfully and printed `GPUForge 0.1.0`.
@@ -184,7 +191,7 @@ After preset and test-maintenance improvements, local MSVC Debug and Release reb
 The production-only target list contains only `gpuforge` and `gpuforge-core`; `gpuforge --version` runs successfully.
 Commit 3ea139e is the synchronized automated-testing milestone. User-verified results were Debug 11/11 passed (0.64 seconds) and Release 11/11 passed (0.44 seconds).
 Commit 2914274 is the synchronized CI milestone. GitHub Actions run 49573010406 passed Windows/MSVC Debug, Windows/MSVC Release, Ubuntu/GCC Debug, and Ubuntu/GCC Release.
-The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; follow-up is pending.
+The first hosted run emitted a non-failing Node.js 20 deprecation annotation for the MSVC environment action; Phase 7 removed this dependency.
 The current documentation verification also rebuilt local MSVC Debug and Release and passed all 11 tests in each; the Release production build with BUILD_TESTING=OFF ran successfully.
 Phase 1 completion is recorded at merge commit acf60f5. Phase 2 is complete on feature/cpu-matmul. MSVC 19.29.30159.0 x64, CMake 3.20.21032501, and Ninja 1.10.2 built and tested the CPU matrix implementations in Debug and Release.
 The naive `i-j-k`, cache-aware `i-k-j`, tiled, standard-thread, optional
@@ -203,6 +210,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Phase 7 local Debug and Release each passed 86/86 with Intel Arc. Both disabled suites passed 78 with eight explicit skips. An explicit disabled OpenCL sum request returned 3 and exported null GPU timings. Linux Clang 18 ASan/UBSan, clang-tidy, formatting and all eight MSVC/GCC build and test jobs passed. Remote CPU smoke exports are diagnostic only.
 Final Phase 5 builds passed 71/71 in each enabled build. Each disabled build had 64 passes and seven GPU skips. After retaining selected-candidate validation, all seven BenchmarkRunnerTest cases passed again in Debug and Release.
 Automated unit and integration tests are implemented and executed.
 CLI scenario verification passed:
@@ -247,9 +255,7 @@ CTest results:
 ## Known blockers
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
-- OpenCL headers and an import library are not currently visible in the Windows SDK or vendor SDK locations; the implementation uses dynamic loading and should remain tested against a real platform before distribution.
-- Phase 2 and Phase 3 hosted CI passed all four configurations. Phase 3 run 49610384856 emitted non-failing warnings: the MSVC environment action targets deprecated Node.js 20, and Linux CMake reported CMP0135 FetchContent extraction timestamps. These do not fail the build or tests.
-- Linux hosted configuration also reported a non-failing CMP0135 FetchContent timestamp warning.
+- Hardware measurements are limited to Intel Arc on this Windows laptop. No AMD or NVIDIA hardware was tested. Combined ASan/UBSan was exercised on hosted Linux.
 - The failed local generic Debug configure left build/debug cached with MinGW 6.3.0; it is ignored and was not deleted or reused for fresh MSVC verification.
 
 ## Important technical decisions
@@ -277,4 +283,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Review Phase 5 against develop. Wait for explicit approval before merging or starting Phase 6.
+Review feature/additional-workloads against develop. Do not merge or start Phase 8 without approval.

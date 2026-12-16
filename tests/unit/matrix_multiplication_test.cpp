@@ -14,10 +14,10 @@ using gpuforge::cpu::Matrix;
 using gpuforge::cpu::multiply_ikj;
 using gpuforge::cpu::multiply_naive;
 using gpuforge::cpu::multiply_openmp;
-using gpuforge::cpu::multiply_simd;
-using gpuforge::cpu::openmp_available;
 using gpuforge::cpu::multiply_parallel;
+using gpuforge::cpu::multiply_simd;
 using gpuforge::cpu::multiply_tiled;
+using gpuforge::cpu::openmp_available;
 using gpuforge::cpu::simd_available;
 
 Matrix known_lhs() {
@@ -56,10 +56,8 @@ void expect_approximately_equal(const Matrix& actual, const Matrix& reference,
     ASSERT_EQ(actual.cols(), reference.cols());
     for (std::size_t index = 0; index < actual.size(); ++index) {
         const float difference = std::fabs(actual.data()[index] - reference.data()[index]);
-        const float tolerance =
-            1.0e-4F + 1.0e-4F * std::fabs(reference.data()[index]);
-        EXPECT_LE(difference, tolerance)
-            << algorithm << " differs at linear index " << index;
+        const float tolerance = 1.0e-4F + 1.0e-4F * std::fabs(reference.data()[index]);
+        EXPECT_LE(difference, tolerance) << algorithm << " differs at linear index " << index;
     }
 }
 
@@ -155,10 +153,9 @@ TEST(MatrixMultiplicationTest, RejectsOpenMpThreadCountOutsideIntegerRange) {
     const Matrix lhs(1, 1);
     const Matrix rhs(1, 1);
 
-    EXPECT_THROW(multiply_openmp(lhs, rhs,
-                                 static_cast<std::size_t>(
-                                     std::numeric_limits<int>::max()) + 1U),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        multiply_openmp(lhs, rhs, static_cast<std::size_t>(std::numeric_limits<int>::max()) + 1U),
+        std::invalid_argument);
 }
 
 TEST(MatrixMultiplicationTest, ReportsOpenMpCapabilityAccurately) {

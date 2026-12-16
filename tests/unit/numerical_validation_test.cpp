@@ -29,8 +29,7 @@ TEST(NumericalValidationTest, ComputesAbsoluteAndRelativeErrorMetrics) {
     reference.data()[1] = 4.0F;
     actual.data()[0] = 2.1F;
     actual.data()[1] = 3.9F;
-    const auto result = gpuforge::benchmark::validate_matrices(
-        reference, actual, {0.2, 0.0});
+    const auto result = gpuforge::benchmark::validate_matrices(reference, actual, {0.2, 0.0});
 
     EXPECT_TRUE(result.passed);
     EXPECT_NEAR(result.maximum_absolute_error, 0.1, 1.0e-6);
@@ -43,8 +42,7 @@ TEST(NumericalValidationTest, ComputesAbsoluteAndRelativeErrorMetrics) {
 TEST(NumericalValidationTest, FailsWhenConfiguredToleranceIsExceeded) {
     const gpuforge::cpu::Matrix reference(1, 1, 1.0F);
     const gpuforge::cpu::Matrix actual(1, 1, 1.1F);
-    const auto result = gpuforge::benchmark::validate_matrices(
-        reference, actual, {1.0e-5, 1.0e-5});
+    const auto result = gpuforge::benchmark::validate_matrices(reference, actual, {1.0e-5, 1.0e-5});
 
     EXPECT_FALSE(result.passed);
     EXPECT_EQ(result.message, "Numerical tolerances exceeded");

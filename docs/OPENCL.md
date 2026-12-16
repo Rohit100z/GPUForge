@@ -80,6 +80,12 @@ Zero output dimensions and zero inner dimensions are handled in C++ without
 launching an invalid kernel. Incompatible dimensions throw
 `std::invalid_argument`.
 
+CMake embeds `vector_add.cl` and `workloads.cl` into a generated header.
+The additional workload path reuses the runtime mutex, device discovery,
+profiling queue, kernel cache infrastructure and RAII handles. It uses
+exact global sizes for pointwise operations and image grids. Only local
+reductions pad the global range. See [workloads](WORKLOADS.md).
+
 ## CLI
 
 ```powershell
@@ -139,7 +145,7 @@ are in `benchmarks/plots/phase4_cpu_vs_opencl_time.png` and
 
 OpenCL tests execute real GPU kernels when a GPU runtime/device is available.
 When `GPUFORGE_ENABLE_OPENCL=OFF`, when no loader is present, or when no GPU
-device is enumerated, seven GPU-dependent tests are explicitly skipped. Hosted
+device is enumerated, eight GPU-dependent tests are explicitly skipped. Hosted
 CI must not assume a GPU.
 
 The backend does not provide OpenCL 1.1-only compatibility guarantees beyond

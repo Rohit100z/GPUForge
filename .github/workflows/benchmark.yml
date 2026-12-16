@@ -1,0 +1,32 @@
+name: Production benchmark smoke
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Verify production-only build
+        run: |
+          cmake --preset release -DBUILD_TESTING=OFF -DGPUFORGE_ENABLE_OPENCL=OFF
+          cmake --build --preset release --parallel 2
+          ./build/release/gpuforge --version
+          test ! -d build/release/_deps
+      - name: Check CPU exports
+        run: |
+          for workload in matmul vector-add vector-multiply dot-product sum transpose grayscale box-blur sobel; do
+            cmake -DCLI="$PWD/build/release/gpuforge" -DWORKLOAD="$workload" -DOUTPUT="$PWD/build/smoke/$workload" -P tests/integration/benchmark_smoke.cmake
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpu-smoke-exports
+          path: build/smoke/
+          if-no-files-found: error
+          retention-days: 7

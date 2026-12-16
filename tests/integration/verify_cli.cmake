@@ -25,11 +25,11 @@ elseif(CLI_SCENARIO STREQUAL "help")
         "  info                         Show build and hardware information\n"
         "  list-workloads               List available workloads\n"
         "  list-backends                List available CPU backends\n"
-        "  benchmark --workload matmul  Benchmark matrix multiplication\n\n"
+        "  benchmark --workload NAME    Benchmark a listed workload (default: matmul)\n\n"
         "Benchmark options:\n"
         "  --backend cpu|opencl         Select the CPU or OpenCL backend\n"
-        "  --size N                     Benchmark an NxN square matrix\n"
-        "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n"
+        "  --size N                     Vector length or square side\n"
+        "  --rows M --inner K --cols N  Omit --inner for transpose and images\n"
         "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, opencl-tiled, all\n"
         "  --warmups N                  Warmup iterations (default: 1)\n"
         "  --repetitions N              Measured iterations (default: 3)\n"
@@ -66,7 +66,7 @@ elseif(CLI_SCENARIO STREQUAL "info")
     set(expected_stdout "")
 elseif(CLI_SCENARIO STREQUAL "list_workloads")
     set(arguments list-workloads)
-    set(expected_stdout "matmul  Dense float32 matrix multiplication\n")
+    set(expected_stdout "matmul  Dense float32 matrix multiplication\nvector-add\nvector-multiply\ndot-product\nsum\ntranspose\ngrayscale\nbox-blur\nsobel\n")
 elseif(CLI_SCENARIO STREQUAL "list_backends")
     set(arguments list-backends)
     set(expected_stdout "")

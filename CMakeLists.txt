@@ -7,6 +7,18 @@ project(GPUForge
 )
 
 include(CTest)
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
+option(GPUFORGE_ENABLE_SANITIZERS "Enable ASan and UBSan on Linux with GCC or Clang" OFF)
+if(GPUFORGE_ENABLE_SANITIZERS)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        message(FATAL_ERROR "The combined ASan/UBSan configuration requires Linux GCC or Clang")
+    endif()
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -36,6 +48,12 @@ if(GPUFORGE_ENABLE_SIMD)
     )
 endif()
 
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    kernels/opencl/vector_add.cl kernels/opencl/workloads.cl)
+file(READ kernels/opencl/vector_add.cl VECTOR_ADD_SOURCE)
+file(READ kernels/opencl/workloads.cl WORKLOAD_SOURCE)
+configure_file(src/gpu/workload_source.hpp.in generated/workload_source.hpp @ONLY)
+
 add_library(gpuforge-core
     src/core/application.cpp
     src/benchmark/benchmark.cpp
@@ -43,12 +61,14 @@ add_library(gpuforge-core
     src/benchmark/numerical_validation.cpp
     src/benchmark/result_export.cpp
     src/benchmark/statistics.cpp
+    src/cpu/workload.cpp
     src/cpu/matrix.cpp
     src/cpu/matrix_multiplication.cpp
     src/gpu/opencl_backend.cpp
 )
 
 target_include_directories(gpuforge-core
+    PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )

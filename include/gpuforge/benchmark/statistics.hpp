@@ -6,7 +6,7 @@
 namespace gpuforge::benchmark {
 
 class ComputationTimer {
-public:
+  public:
     virtual ~ComputationTimer() = default;
     virtual void start() = 0;
     // Device-event timers should synchronize the measured work before returning.

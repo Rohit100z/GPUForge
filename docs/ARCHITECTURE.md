@@ -5,7 +5,7 @@
 CLI or future UI
 -> Core application
 -> benchmark engine
--> CPU or OpenCL matrix multiplication
+-> CPU or OpenCL workload
 -> independent numerical validation
 -> versioned CSV/JSON exporter
 -> Python visualization scripts
@@ -85,10 +85,21 @@ work-item index to columns. Each work-group stages two square blocks in local
 memory. Device and kernel limits constrain tile selection. See
 [OpenCL integration](OPENCL.md) for edge handling and timing boundaries.
 
+## Vector, reduction and image workloads
+
+`Shape` in `include/gpuforge/core/workload.hpp` checks extents and input
+lengths before execution. All backends return a row-major matrix, including
+a 1 x 1 matrix for scalar reductions. The CPU splits contiguous ranges among
+workers and joins their partial sums. The GPU backend caches the program and
+kernels, queues reduction passes in order and profiles each pass. These
+paths use the same numerical validator, statistics and exporters as matmul.
+[Schema 4](WORKLOADS.md) adds rates for these workloads while preserving
+matmul schema 3.
+
 ## Benchmarking and validation
 
 The benchmark engine in `src/benchmark/` generates deterministic inputs and
-checks each implementation against naive CPU multiplication. Tiled candidates
+checks each implementation against its serial CPU reference. Tiled candidates
 also have to match naive OpenCL. The tuner retains the supported candidate
 with the lowest median kernel duration and reports that candidate's statistics
 and validation. Warmups, validation and checksum consumption stay outside

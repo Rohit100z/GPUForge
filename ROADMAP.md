@@ -166,3 +166,10 @@ Complete only extensions that provide meaningful technical value.
 - Prepare accurate resume bullet points.
 - Prepare a concise project explanation.
 Completion criteria: I can independently explain, demonstrate and maintain the project.
+
+## Implementation status
+
+Phases 0-5 are integrated into develop. Phases 6 and 7 are implemented and
+verified together on `feature/additional-workloads` under the combined phase
+approval. See [progress](PROGRESS.md) and [results](docs/WORKLOADS.md).
+Phase 8 has not started.
