@@ -255,7 +255,7 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
             return is_opencl_algorithm(result.algorithm);
         });
 
-    output << "{\n  \"schema_version\": 3,\n  \"metadata\": {\n"
+    output << "{\n  \"schema_version\": " << (options.workload == Workload::matmul ? 3 : 4) << ",\n  \"metadata\": {\n"
            << "    \"timestamp_utc\": ";
     write_json_string(output, metadata.timestamp_utc);
     output << ",\n    \"gpuforge_version\": ";
@@ -279,7 +279,7 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
     output << ",\n    \"build_configuration\": ";
     write_json_string(output, metadata.build_configuration);
     output << "\n  },\n  \"configuration\": {\n"
-           << "    \"workload\": \"matmul\",\n"
+           << "    \"workload\": \"" << workload_name(options.workload) << "\",\n"
            << "    \"backend\": ";
     write_json_string(output, includes_opencl ? "mixed" : "cpu");
     output << ",\n"
@@ -350,8 +350,17 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
         } else {
             output << "null";
         }
+        const bool valid = result.performance_measured && result.validation.passed;
+        if (options.workload != Workload::matmul) {
+            output << ", \"million_items_per_second\":";
+            if (valid) write_json_number(output, result.million_items_per_second);
+            else output << "null";
+            output << ", \"effective_gb_per_second\":";
+            if (valid) write_json_number(output, result.effective_gb_per_second);
+            else output << "null";
+        }
         output << ", \"gflops\":";
-        if (result.performance_measured && result.validation.passed) {
+        if (valid && result.has_flops) {
             write_json_number(output, result.gflops);
         } else {
             output << "null";
@@ -410,12 +419,15 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
            "gpu_kernel_preferred_work_group_size_multiple,gpu_kernel_local_memory_bytes,"
            "gpu_required_local_memory_bytes,gpu_program_build_ms,tuning_ms,"
            "gpu_buffers_reused,gpu_kernel_speedup,gpu_end_to_end_speedup,"
-           "gpu_end_to_end_speedup_vs_naive_cpu,gpu_end_to_end_speedup_vs_fastest_cpu\n";
+           "gpu_end_to_end_speedup_vs_naive_cpu,gpu_end_to_end_speedup_vs_fastest_cpu";
+    if (report.options.workload != Workload::matmul)
+        output << ",million_items_per_second,effective_gb_per_second,end_to_end_median_ms";
+    output << '\n';
     for (const BenchmarkResult& result : report.results) {
         const BenchmarkMetadata& metadata = report.metadata;
         const BenchmarkOptions& options = report.options;
         const ValidationResult& validation = result.validation;
-        output << "3,";
+        output << (options.workload == Workload::matmul ? "3," : "4,");
         write_csv_field(output, metadata.timestamp_utc);
         output << ',';
         write_csv_field(output, metadata.gpuforge_version);
@@ -435,7 +447,7 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_field(output, metadata.compiler_version);
         output << ',';
         write_csv_field(output, metadata.build_configuration);
-        output << ",matmul,"
+        output << ',' << workload_name(options.workload) << ','
                << (is_opencl_algorithm(result.algorithm) ? "opencl" : "cpu") << ',';
         write_csv_field(output, algorithm_name(result.algorithm));
         output << ',';
@@ -463,7 +475,8 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
             } else {
                 output << ",,,";
             }
-            output << result.gflops << ',';
+            write_csv_optional_number(output, result.has_flops, result.gflops);
+            output << ',';
             write_csv_optional_number(output, result.speedup_available, result.speedup);
         } else {
             output << ",,,,,,,,,,,";
@@ -575,6 +588,12 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_optional_number(output,
                                   result.opencl_vs_fastest_cpu_speedup_available,
                                   result.opencl_vs_fastest_cpu_speedup);
+        if (options.workload != Workload::matmul) {
+            if (result.performance_measured && validation.passed)
+                output << ',' << result.million_items_per_second << ','
+                       << result.effective_gb_per_second << ',' << result.end_to_end.median;
+            else output << ",,,";
+        }
         output << '\n';
     }
     if (!output) {

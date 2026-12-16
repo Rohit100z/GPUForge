@@ -6,6 +6,7 @@
 #include "gpuforge/cpu/matrix_multiplication.hpp"
 #include "gpuforge/gpu/opencl_backend.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
@@ -41,11 +42,11 @@ void print_help(std::ostream& output) {
     output << "  info                         Show build and hardware information\n";
     output << "  list-workloads               List available workloads\n";
     output << "  list-backends                List available CPU backends\n";
-    output << "  benchmark --workload matmul  Benchmark matrix multiplication\n\n";
+    output << "  benchmark --workload NAME    Benchmark a listed workload (default: matmul)\n\n";
     output << "Benchmark options:\n";
     output << "  --backend cpu|opencl         Select the CPU or OpenCL backend\n";
-    output << "  --size N                     Benchmark an NxN square matrix\n";
-    output << "  --rows M --inner K --cols N  Set rectangular matrix dimensions\n";
+    output << "  --size N                     Vector length or square side\n";
+    output << "  --rows M --inner K --cols N  Omit --inner for transpose and images\n";
     output << "  --algorithm NAME             naive, ikj, tiled, parallel, openmp, simd, opencl, opencl-tiled, all\n";
     output << "  --warmups N                  Warmup iterations (default: 1)\n";
     output << "  --repetitions N              Measured iterations (default: 3)\n";
@@ -95,6 +96,8 @@ void print_info(std::ostream& output) {
 
 void print_workloads(std::ostream& output) {
     output << "matmul  Dense float32 matrix multiplication\n";
+    for (auto name : workload_names)
+        if (name != "matmul") output << name << '\n';
 }
 
 void print_backends(std::ostream& output) {
@@ -185,6 +188,22 @@ const char* validation_status(const gpuforge::benchmark::BenchmarkResult& result
 void print_report(const BenchmarkReport& report, std::ostream& output) {
     const BenchmarkOptions& options = report.options;
     output << std::fixed << std::setprecision(3);
+    if (options.workload != Workload::matmul) {
+        output << workload_name(options.workload) << ' ' << options.rows << 'x' << options.cols
+               << "\nalgorithm,status,compute_median_ms,total_median_ms,Mitems/s,GB/s,GFLOPS,max_abs_error\n";
+        output << std::setprecision(6);
+        for (const auto& r : report.results) {
+            output << benchmark::algorithm_name(r.algorithm) << ',' << validation_status(r);
+            if (r.performance_measured) {
+                output << ',' << r.computation.median << ',' << r.end_to_end.median << ','
+                       << r.million_items_per_second << ',' << r.effective_gb_per_second << ',';
+                if (r.has_flops) output << r.gflops;
+                output << ',' << r.validation.maximum_absolute_error;
+            }
+            output << '\n';
+        }
+        return;
+    }
     output << "matmul " << options.rows << 'x' << options.inner << " * "
            << options.inner << 'x' << options.cols << "; warmups="
            << options.warmup_iterations << "; repetitions=" << options.repetitions
@@ -296,10 +315,12 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         const std::string_view value(argv[++index]);
 
         if (option == "--workload") {
-            if (value != "matmul") {
+            const auto found = std::find(workload_names.begin(), workload_names.end(), value);
+            if (found == workload_names.end()) {
                 error << "Error: unsupported workload '" << value << "'.\n";
                 return 2;
             }
+            options.workload = static_cast<Workload>(found - workload_names.begin());
         } else if (option == "--backend") {
             if (value == "opencl") {
                 backend_opencl = true;
@@ -411,7 +432,21 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
         error << "Error: use either --size or all three rectangular dimensions.\n";
         return 2;
     }
-    if (rows_was_set || inner_was_set || cols_was_set) {
+    const bool additional = options.workload != Workload::matmul;
+    if (additional) {
+        const Shape shape{options.workload, 1, 1};
+        if (inner_was_set || rows_was_set != cols_was_set || (shape.vector() && rows_was_set)) {
+            error << "Error: use --size N for vectors or --rows M --cols N for images and transpose.\n";
+            return 2;
+        }
+        if (seen_options.count("--tile-size") || seen_options.count("--reuse-buffers") ||
+            seen_options.count("--algorithm") || options.tune_opencl_workgroup) {
+            error << "Error: algorithm, tile, tuning and buffer options require matmul.\n";
+            return 2;
+        }
+        options.rows = shape.vector() ? 1 : (rows_was_set ? rows : square_size);
+        options.cols = cols_was_set ? cols : square_size;
+    } else if (rows_was_set || inner_was_set || cols_was_set) {
         if (!rows_was_set || !inner_was_set || !cols_was_set) {
             error << "Error: --rows, --inner, and --cols must be provided together.\n";
             return 2;
@@ -461,7 +496,8 @@ int run_benchmark_command(int argc, char* argv[], std::ostream& output,
     }
     BenchmarkReport report;
     try {
-        report = gpuforge::benchmark::run_benchmark(options, algorithms);
+        report = additional ? benchmark::run_workload(options, backend_opencl)
+                            : benchmark::run_benchmark(options, algorithms);
         print_report(report, output);
         if (output_was_set) {
             if (format == RequestedFormat::json || format == RequestedFormat::both) {

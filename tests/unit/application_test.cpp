@@ -124,3 +124,10 @@ TEST(ApplicationTest, RejectsWorkgroupTuningWithoutOpenClAlgorithm) {
 }
 
 } // namespace
+
+TEST(WorkloadCli, RejectsMismatchedOptions) {
+    CliOutput streams;
+    EXPECT_EQ(run_application(streams, {"benchmark", "--workload", "sum", "--rows", "3", "--cols", "5"}), 2);
+    EXPECT_EQ(run_application(streams, {"benchmark", "--workload", "sobel", "--tile-size", "8"}), 2);
+    EXPECT_EQ(run_application(streams, {"benchmark", "--workload", "transpose", "--rows", "5", "--cols", "3"}), 0);
+}

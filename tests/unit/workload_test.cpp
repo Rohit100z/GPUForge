@@ -1,3 +1,4 @@
+#include "gpuforge/benchmark/benchmark.hpp"
 #include "gpuforge/benchmark/numerical_validation.hpp"
 #include "gpuforge/core/workload.hpp"
 #include "gpuforge/gpu/opencl_backend.hpp"
@@ -61,6 +62,31 @@ TEST(WorkloadGpu, MatchesReferencesIncludingPaddedAndMultiPassReductions) {
             auto check = benchmark::validate_matrices(cpu::execute(shape, a, b), gpu.first, {});
             ASSERT_TRUE(check.passed) << workload_name(kind) << " " << n << " " << check.message;
             EXPECT_GE(gpu.second.kernel_ms, 0);
+        }
+    }
+}
+
+TEST(WorkloadBenchmark, RatesUseWorkloadSpecificCounts) {
+    using namespace gpuforge;
+    benchmark::BenchmarkOptions o;
+    o.rows = 1;
+    o.cols = 4097;
+    o.thread_count = 3;
+    o.repetitions = 2;
+    for (auto w : {Workload::add, Workload::multiply, Workload::sum, Workload::dot,
+                   Workload::transpose, Workload::grayscale, Workload::blur, Workload::sobel}) {
+        o.workload = w;
+        auto report = benchmark::run_workload(o, false);
+        ASSERT_EQ(report.results.size(), 2u);
+        for (const auto& r : report.results) {
+            EXPECT_TRUE(r.validation.passed);
+            EXPECT_EQ(r.computation.sample_count, 2u);
+            EXPECT_NEAR(r.computation.mean * r.million_items_per_second * 1000, 4097, 1e-6);
+            EXPECT_EQ(r.has_flops, w != Workload::transpose && w != Workload::sobel);
+            if (w == Workload::dot) {
+                EXPECT_NEAR(r.computation.mean * r.gflops * 1e6, 8193, 1e-6);
+                EXPECT_NEAR(r.computation.mean * r.effective_gb_per_second * 1e6, 8195 * 4, 1e-6);
+            }
         }
     }
 }

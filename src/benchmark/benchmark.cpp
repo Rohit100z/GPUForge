@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <optional>
 #include <random>
 #include <stdexcept>
 
@@ -483,6 +484,8 @@ std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows,
 BenchmarkReport run_benchmark(const BenchmarkOptions& options,
                               const std::vector<Algorithm>& algorithms,
                               ComputationTimer* computation_timer) {
+    if (options.workload != Workload::matmul)
+        throw std::invalid_argument("Use run_workload for non-matmul benchmarks");
     validate_options(options);
     if (algorithms.empty()) {
         throw std::invalid_argument("At least one matrix multiplication algorithm is required");
@@ -585,6 +588,171 @@ BenchmarkReport run_benchmark(const BenchmarkOptions& options,
                 result.opencl_vs_fastest_cpu_speedup = calculate_speedup(
                     fastest_cpu_end_to_end, result.end_to_end.median);
                 result.opencl_vs_fastest_cpu_speedup_available = true;
+            }
+        }
+    }
+    return report;
+}
+
+namespace {
+struct Inputs {
+    std::vector<float> a, b;
+};
+Inputs generate_workload(Shape shape, std::uint32_t seed) {
+    std::mt19937 random(seed);
+    Inputs data;
+    auto fill = [&](std::vector<float>& values, std::size_t count) {
+        values.resize(count);
+        for (auto& value : values) {
+            // Signed binary fractions keep tree reductions reproducible across devices.
+            if (shape.reduction())
+                value = (static_cast<int>(random() % 33) - 16) / 16.f;
+            else if (shape.kind >= Workload::grayscale)
+                value = static_cast<float>(random() >> 24) / 255.f;
+            else
+                value = next_input_value(random);
+        }
+    };
+    fill(data.a, shape.count() * shape.channels());
+    if (shape.binary())
+        fill(data.b, shape.count());
+    return data;
+}
+
+void workload_rates(Shape shape, BenchmarkResult& result) {
+    const auto n = static_cast<double>(shape.count());
+    const double seconds = result.computation.mean / 1000;
+    const double words =
+        n * (shape.channels() + static_cast<int>(shape.binary())) + (shape.reduction() ? 1 : n);
+    result.million_items_per_second = n / (seconds * 1e6);
+    result.effective_gb_per_second = words * sizeof(float) / (seconds * 1e9);
+    double operations = 0;
+    switch (shape.kind) {
+    case Workload::add:
+    case Workload::multiply:
+        operations = n;
+        break;
+    case Workload::sum:
+        operations = n - 1;
+        break;
+    case Workload::dot:
+        operations = 2 * n - 1;
+        break;
+    case Workload::grayscale:
+        operations = 5 * n;
+        break;
+    case Workload::blur:
+        operations = 9 * n;
+        break;
+    default:
+        result.has_flops = false;
+        return;
+    }
+    result.gflops = operations / (seconds * 1e9);
+}
+} // namespace
+
+BenchmarkReport run_workload(BenchmarkOptions options, bool include_opencl) {
+    Shape shape{options.workload, options.rows, options.cols};
+    shape.count();
+    options.inner = 1;
+    options.reuse_opencl_buffers = false;
+    validate_options(options);
+    if (options.tune_opencl_workgroup)
+        throw std::invalid_argument("Tuning requires matmul");
+    BenchmarkReport report{collect_metadata(), options, {}};
+    const auto start = Clock::now();
+    const auto data = generate_workload(shape, options.seed);
+    const double initialization = elapsed_milliseconds(start, Clock::now());
+    const auto reference = cpu::execute(shape, data.a, data.b);
+    std::vector<Algorithm> algorithms{Algorithm::naive};
+    if (options.thread_count > 1)
+        algorithms.push_back(Algorithm::parallel);
+    if (include_opencl)
+        algorithms.push_back(Algorithm::opencl);
+    double best_cpu = 0;
+    for (auto algorithm : algorithms) {
+        report.results.emplace_back();
+        auto& result = report.results.back();
+        result.algorithm = algorithm;
+        const bool device = algorithm == Algorithm::opencl;
+        result.available = !device || gpu::opencl_available();
+        if (!result.available) {
+            result.unavailable_reason = algorithm_unavailable_reason(algorithm);
+            continue;
+        }
+        const auto threads = algorithm == Algorithm::parallel ? options.thread_count : 1;
+        std::optional<gpu::OpenCLBackend> backend;
+        if (device)
+            backend.emplace();
+        auto execute = [&](const Inputs& input) {
+            if (device) {
+                return backend->execute(shape, input.a, input.b);
+            }
+            return std::make_pair(cpu::execute(shape, input.a, input.b, threads),
+                                  gpu::OpenCLTiming{});
+        };
+        auto checked = execute(data);
+        result.validation = validate_matrices(reference, checked.first, options.tolerances);
+        result.validation_performed = true;
+        if (!result.validation.passed)
+            continue;
+        result.initialization_milliseconds = initialization;
+        if (device) {
+            const auto& info = checked.second;
+            result.gpu_device = backend->device_info();
+            result.gpu_program_build_milliseconds = info.program_build_ms;
+            result.initialization_milliseconds +=
+                backend->initialization_milliseconds() + info.program_build_ms;
+            result.gpu_kernel_limits = info.kernel_limits;
+            result.gpu_global_work_rows = info.global_work_rows;
+            result.gpu_global_work_cols = info.global_work_cols;
+            result.gpu_local_work_rows = info.local_work_rows;
+            result.gpu_local_work_cols = info.local_work_cols;
+        }
+        for (std::size_t i = 0; i < options.warmup_iterations; ++i)
+            consume_result(execute(data).first);
+        std::vector<double> computation, total, writes, reads, operation;
+        for (std::size_t i = 0; i < options.repetitions; ++i) {
+            const auto begin = Clock::now();
+            auto measured = execute(data);
+            const auto duration = elapsed_milliseconds(begin, Clock::now());
+            consume_result(measured.first);
+            computation.push_back(device ? measured.second.kernel_ms : duration);
+            if (device) {
+                writes.push_back(measured.second.host_to_device_ms);
+                reads.push_back(measured.second.device_to_host_ms);
+                operation.push_back(measured.second.end_to_end_ms);
+            }
+            const auto before_input = Clock::now();
+            const auto fresh = generate_workload(shape, options.seed);
+            auto full = execute(fresh);
+            total.push_back(elapsed_milliseconds(before_input, Clock::now()));
+            consume_result(full.first);
+        }
+        result.computation = summarize(computation);
+        result.end_to_end = summarize(total);
+        if (result.computation.mean <= 0 || result.end_to_end.median <= 0)
+            throw std::runtime_error("Timer resolution insufficient for workload");
+        result.performance_measured = true;
+        workload_rates(shape, result);
+        if (!device) {
+            if (!best_cpu || result.end_to_end.median < best_cpu)
+                best_cpu = result.end_to_end.median;
+        } else {
+            result.opencl_kernel = result.computation;
+            result.opencl_host_to_device = summarize(writes);
+            result.opencl_device_to_host = summarize(reads);
+            result.opencl_operation_end_to_end = summarize(operation);
+            if (best_cpu > 0) {
+                result.opencl_vs_fastest_cpu_speedup =
+                    calculate_speedup(best_cpu, result.end_to_end.median);
+                result.opencl_vs_fastest_cpu_speedup_available = true;
+            }
+            if (report.results.front().performance_measured) {
+                result.opencl_vs_naive_cpu_speedup = calculate_speedup(
+                    report.results.front().end_to_end.median, result.end_to_end.median);
+                result.opencl_vs_naive_cpu_speedup_available = true;
             }
         }
     }
