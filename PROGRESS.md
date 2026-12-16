@@ -4,12 +4,14 @@
 Phases 8 and 9 - Dashboard and distribution
 
 ## Current task
-Dashboard and packaging implemented. Awaiting review and authorized Vercel setup.
+Recover the 1.0.0 release version mismatch. Published tag changes require explicit approval.
 
 ## Current branch
-feature/dashboard
+fix/release-version
 
 ## Completed tasks
+- Verified main CI 49791314778 on afeb1ca after PR #10. Both archive jobs in 49792147012 correctly rejected native 0.1.0 for v1.0.0. Fast-forwarded local develop and branched fix/release-version. Left the published tag unchanged.
+- Aligned CMake and dashboard manifests in 112384e. Added preflight and two regression cases in cb4e4d9. Verified the [live dashboard](https://gpuforge-dashboard.vercel.app/) and 47-report manifest.
 - Implemented paired report validation and the manifest in b1785a8 (47 pairs, 262 rows). Built nine views and six educational simulations in 825836a. Preserved raw reports and separated historical profiles from corrected results.
 - Packaged the CLI in c2e160d. Added responsive tests and four screenshots in 0d8db42, Vercel configuration in 231674f and read-only CI archive jobs in 6999db1. All 14 jobs passed in [49736704913](https://github.com/Rohit100z/GPUForge/actions/runs/49736704913).
 - Pinned deployed links to source revisions in e164d34. [CI 49785214262](https://github.com/Rohit100z/GPUForge/actions/runs/49785214262) passed 14/14. Added the local Git fallback and a browser regression test in 52cc48b. See [dashboard handoff](docs/DASHBOARD.md).
@@ -181,7 +183,7 @@ feature/dashboard
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Review the feature PR into develop. Vercel setup and public verification require account access. Version tags and public releases require separate approval.
+- Review the fix into develop and then main. Obtain explicit approval for the release plan before any tag or publication action.
 
 ## Build status
 Node 24, strict TypeScript, lint and Vite production build passed. Largest lazy chart chunk was 398.10 kB (134.97 kB gzip). CPack made a Windows ZIP locally. Hosted jobs built Windows ZIP and Ubuntu tar.gz with SHA256 sidecars.
@@ -215,6 +217,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Release recovery passed 11 affected MSVC tests and both tag regression cases. Preflight rejected stale 0.1.0 metadata and a mismatched tag. GPUForge-1.0.0-Windows-AMD64.zip passed SHA256, extraction, CLI version and CPU matmul, sum and Sobel smoke checks.
 Phases 8/9 passed 86/86 native Release tests on Windows, 8 Vitest cases and 7 Playwright workflows at 1440, 1280, 768 and 390 pixels. The additional source-link Playwright test passed separately after the fallback change. Verified checksum, extraction, version and CPU matmul, sum and Sobel in both hosted archives. Also validated dot product on Intel Arc from the locally extracted Windows ZIP.
 Phase 7 local Debug and Release each passed 86/86 with Intel Arc. Both disabled suites passed 78 with eight explicit skips. An explicit disabled OpenCL sum request returned 3 and exported null GPU timings. Linux Clang 18 ASan/UBSan, clang-tidy, formatting and all eight MSVC/GCC build and test jobs passed. Remote CPU smoke exports are diagnostic only.
 Final Phase 5 builds passed 71/71 in each enabled build. Each disabled build had 64 passes and seven GPU skips. After retaining selected-candidate validation, all seven BenchmarkRunnerTest cases passed again in Debug and Release.
@@ -259,7 +262,7 @@ CTest results:
 - Phase 4 production-only Release with OpenCL disabled: build succeeded and `gpuforge info` reported `OpenCL GPU: unavailable`.
 
 ## Known blockers
-- No authorized Vercel session. No live dashboard URL verified. Hosted archives are temporary Actions artifacts.
+- Published v1.0.0 points to afeb1ca with version 0.1.0. Rerunning that tag will build the old source. Hosted archives are temporary Actions artifacts.
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - Hardware measurements are limited to Intel Arc on this Windows laptop. No AMD or NVIDIA hardware was tested. Combined ASan/UBSan was exercised on hosted Linux.
@@ -290,4 +293,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Check the latest feature/dashboard CI run and PR review. Follow docs/DASHBOARD.md for authorized preview setup. No merge, release, tag or phase transition.
+Check fix/release-version CI and review. Preserve the existing tag pending an explicit recovery decision.

@@ -30,6 +30,8 @@ laptop. AMD and NVIDIA hardware remain untested.
 
 ## Explore the results
 
+[Open the live GPUForge dashboard](https://gpuforge-dashboard.vercel.app/)
+
 Use Node 24.11+ within 24.x and npm to run the dashboard locally.
 
 ```sh
@@ -43,7 +45,7 @@ Open the URL printed by Vite. Search with Ctrl/Cmd+K, filter measurements,
 inspect a kernel, step through a tile or import native reports in memory.
 The browser reads recorded data and runs educational simulations. Native
 benchmarks run separately. See [frontend tests, data provenance and Vercel
-setup](docs/DASHBOARD.md). A public deployment is pending.
+setup](docs/DASHBOARD.md).
 
 ## Install the native CLI
 
@@ -52,13 +54,33 @@ for a revision with packaging. Under Artifacts download GPUForge-Windows-X64
 or GPUForge-Linux-X64 within 14 days. Unpack the artifact wrapper, check
 the inner archive against its SHA256 sidecar, then extract the whole
 archive. Follow [USAGE.md](docs/USAGE.md) for runtime requirements.
-There is no published release for these changes.
+The original `v1.0.0` tag points to a build declaring 0.1.0 and failed
+verification. Use a successful run of the corrected revision.
+
+### Release preflight
+
+Before requesting a new tag, configure the exact candidate commit and check
+the proposed tag against CMake, CPack and both dashboard manifests. Replace
+the example tag with the intended version. This check creates no tags.
+
+```sh
+cmake --preset release -DBUILD_TESTING=OFF
+cmake -DBUILD_DIR=build/release "-DRELEASE_TAG=v1.0.0" -P scripts/check-release-version.cmake
+```
+
+Only tag a reviewed, passing commit with explicit approval and an unused
+`vMAJOR.MINOR.PATCH` name. Never overwrite a published tag. The
+[archive workflow](.github/workflows/release.yml) checks the tag again,
+builds and tests both packages and uploads Actions artifacts. Publishing a
+GitHub Release is a separate approval step.
+
+### Build from source
 
 To build from a checkout, use CMake, Ninja and a C++17 compiler in a
 developer shell. Run these commands at the repository root.
 
 ```sh
-cmake --preset release
+cmake --preset release -DBUILD_TESTING=ON
 cmake --build --preset release --parallel 4
 ctest --preset release --output-on-failure --no-tests=error
 ./build/release/gpuforge list-workloads
@@ -92,7 +114,7 @@ the report. See [architecture](docs/ARCHITECTURE.md).
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - CLI commands for build/hardware information, workload/backend listings, and
   configurable workload benchmarks.
-- 86 CTest cases, including nine CPU benchmark smoke tests.
+- 88 CTest cases, including nine CPU benchmark smoke tests.
 - Windows/MSVC and Linux/GCC Debug and Release CI with OpenCL on and off,
   plus [formatting, static analysis, sanitizers and production checks](docs/BUILDING.md#quality-checks).
 

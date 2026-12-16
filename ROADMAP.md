@@ -174,6 +174,6 @@ Phases 0-7 are integrated into develop. Phase 8 is implemented on
 for interactive charts and keeps deployment and packaging on this branch.
 
 Phase 9 has verified Windows and Linux Actions artifacts, checksums,
-archive tests and Vercel configuration. A verified public site and an
-approved public release remain outstanding. See [progress](PROGRESS.md)
+archive tests and a [live dashboard](https://gpuforge-dashboard.vercel.app/).
+An approved public release remains outstanding. See [progress](PROGRESS.md)
 and the [deployment handoff](docs/DASHBOARD.md#vercel-handoff).

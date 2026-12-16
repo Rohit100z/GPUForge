@@ -40,6 +40,14 @@ jobs:
         run: cmake --preset release -DBUILD_TESTING=OFF
         env:
           CXX: ${{ runner.os == 'Windows' && 'cl.exe' || 'g++' }}
+      - name: Check release versions before compilation
+        shell: pwsh
+        run: |
+          $options = @('-DBUILD_DIR=build/release')
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $options += "-DRELEASE_TAG=$env:GITHUB_REF_NAME"
+          }
+          cmake @options -P scripts/check-release-version.cmake
       - name: Compile the native CLI
         run: cmake --build --preset release --parallel 2
       - name: Create portable archive and checksum
