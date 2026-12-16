@@ -174,4 +174,7 @@ is live. [GPUForge v1.0.0](https://github.com/Rohit100z/GPUForge/releases/tag/v1
 ships Windows and Linux archives with SHA256 files at commit `f108cb9`.
 See [progress](PROGRESS.md) for verification.
 
-Phase 10 is deferred. Phase 11 has not started.
+Phase 10 remains deferred. Phase 11 preparation materials are complete.
+Start with the [portfolio](docs/portfolio/PROJECT_OVERVIEW.md) and
+[seven-day plan](docs/interview/STUDY_PLAN.md). Independent explanation
+and maintenance are self-assessment goals for the final mock interview.

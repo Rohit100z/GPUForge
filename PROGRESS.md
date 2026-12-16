@@ -1,15 +1,18 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 9 complete. Phase 10 deferred. Phase 11 has not started.
+Phase 11 preparation materials complete. Phases 0-9 complete. Phase 10 deferred.
 
 ## Current task
-Close out the published v1.0.0 release and production dashboard.
+Portfolio and AMD software engineering interview preparation ready for review. Independent rehearsal remains a personal goal.
 
 ## Current branch
-fix/release-downloads
+docs/portfolio-preparation
 
 ## Completed tasks
+- Phase 11 audit branched from synchronized develop at 0f3acd7 (PR #13). Main, the production dashboard source links and the annotated v1.0.0 tag pointed to f108cb9. Verified both public binaries against the two SHA256 files and GitHub digests. Production still shows the earlier generic Downloads instructions.
+- Added five [portfolio documents](docs/portfolio/PROJECT_OVERVIEW.md) in 7fd0e22, a source walkthrough and performance analysis in 0a269d9, and AMD concepts, 108 answered questions and a [seven-day plan](docs/interview/STUDY_PLAN.md) in 5775f2f. Commit 7d0ea24 added verified demo shortcuts and a warning about the serial baseline.
+- Recomputed 3.66x from Phase 6 OpenMP and tiled Intel Arc total medians at 512 square. Recomputed 1.95x kernel and 1.20x total from the same Phase 5 tile-32 GPU size report at 1024 square. No AMD hardware, HIP backend or new performance claims.
 - PRs #11 and #12 integrated the version fix. The [published v1.0.0 release](https://github.com/Rohit100z/GPUForge/releases/tag/v1.0.0) and annotated tag resolve to f108cb9. Both [native archive jobs](https://github.com/Rohit100z/GPUForge/actions/runs/49795885100) passed.
 - Downloaded the Windows ZIP, Linux tar.gz and both SHA256 files anonymously. All four sizes and digests matched GitHub. Both checksums matched the named archives, which contain the expected CLI executables.
 - Verified the [live dashboard](https://gpuforge-dashboard.vercel.app/), 47-report manifest and Downloads page at f108cb9. Replaced generic artifact directions with four direct release links in 1674e0c and avoided the CSP-blocked Zod probe in a1bbe5f. The published archives retain the earlier README warning. The current source README corrects it without changing any assets.
@@ -220,6 +223,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Phase 11 passed 88/88 local MSVC Release CTests, 8/8 dashboard unit tests and manifest validation (47 pairs, 262 rows). Checked 182 relative links, external destinations, source excerpts, 108 unique numbered answers and the performance calculation script. Confirmed 136 Phase 5 and 32 Phase 6 passing records. The 64-square CPU demo exported both formats under ignored build/phase11 and the JSON opened locally in the production viewer. Tested the matrix, vector-add, kernel and tiling demo routes in Chrome.
 Closeout passed manifest validation (47 reports, 262 rows), lint, TypeScript, production build, 8 Vitest cases and 8 Playwright workflows. Verified the rendered links and README against the release API. Checked the production CSP locally at 390 px without console errors.
 Release recovery passed 11 affected MSVC tests and both tag regression cases. Preflight rejected stale 0.1.0 metadata and a mismatched tag. GPUForge-1.0.0-Windows-AMD64.zip passed SHA256, extraction, CLI version and CPU matmul, sum and Sobel smoke checks.
 Phases 8/9 passed 86/86 native Release tests on Windows, 8 Vitest cases and 7 Playwright workflows at 1440, 1280, 768 and 390 pixels. The additional source-link Playwright test passed separately after the fallback change. Verified checksum, extraction, version and CPU matmul, sum and Sobel in both hosted archives. Also validated dot product on Intel Arc from the locally extracted Windows ZIP.
@@ -297,4 +301,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Review the closeout PR. Keep v1.0.0 immutable. Stop before Phase 11.
+Review the documentation PR and rehearse the seven-day plan. Leave the published release and Phase 10 unchanged.
