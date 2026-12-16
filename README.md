@@ -2,11 +2,72 @@
 
 [![CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
 
-GPUForge is an incremental C++ project for exploring heterogeneous computing,
-numerical correctness, and performance engineering. Its long-term goal is to
-compare CPU and GPU implementations of computational workloads. The current
-implementation includes CPU and OpenCL workloads, a reusable benchmark and
-numerical-validation library, and versioned result exports.
+GPUForge benchmarks nine workloads on C++17 CPUs and OpenCL GPUs, checks
+the results against portable references and exports versioned CSV and JSON.
+A static React workstation brings the measurements, kernel choices and
+execution models together.
+
+![GPUForge overview with measured CPU and GPU performance](docs/screenshots/overview-1440.png)
+
+[Benchmark Explorer](docs/screenshots/benchmarks-1280.png) |
+[Simulation Lab on tablet](docs/screenshots/lab-768.png) |
+[Mobile overview](docs/screenshots/overview-390.png)
+
+## What the measurements show
+
+For 512 x 512 matrix multiplication in the [Phase 6 run](docs/WORKLOADS.md),
+four-thread OpenMP took **33.435 ms** end to end. Intel Arc with a 16 x 16
+tile took **9.133 ms**, including **1.151 ms** in the kernel. The ratio
+of total medians was **3.66x**. Across the other eight workloads only sum
+beat the fastest measured CPU total. All 32 rows passed validation.
+
+These Windows Release measurements use deterministic inputs, one warmup
+and five repetitions. Initialization and transfers can change which backend
+wins. Device intervals use OpenCL event START and END timestamps. Historical
+Phase 4 profiles used incorrect selectors. See [timing boundaries and
+corrections](docs/BENCHMARKING.md). The measurements cover one Intel Arc
+laptop. AMD and NVIDIA hardware remain untested.
+
+## Explore the results
+
+Use Node 24.11+ within 24.x and npm to run the dashboard locally.
+
+```sh
+cd dashboard
+npm ci
+npm run validate
+npm run dev
+```
+
+Open the URL printed by Vite. Search with Ctrl/Cmd+K, filter measurements,
+inspect a kernel, step through a tile or import native reports in memory.
+The browser reads recorded data and runs educational simulations. Native
+benchmarks run separately. See [frontend tests, data provenance and Vercel
+setup](docs/DASHBOARD.md). A public deployment is pending.
+
+## Install the native CLI
+
+While signed in to GitHub, open a successful [CI run](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml)
+for a revision with packaging. Under Artifacts download GPUForge-Windows-X64
+or GPUForge-Linux-X64 within 14 days. Unpack the artifact wrapper, check
+the inner archive against its SHA256 sidecar, then extract the whole
+archive. Follow [USAGE.md](docs/USAGE.md) for runtime requirements.
+There is no published release for these changes.
+
+To build from a checkout, use CMake, Ninja and a C++17 compiler in a
+developer shell. Run these commands at the repository root.
+
+```sh
+cmake --preset release
+cmake --build --preset release --parallel 4
+ctest --preset release --output-on-failure --no-tests=error
+./build/release/gpuforge list-workloads
+```
+
+CPU execution requires no OpenCL driver. GPU commands require a compatible
+vendor runtime. The CLI selects a CPU implementation or dispatches embedded
+kernels via the dynamic OpenCL backend, validates the results and writes
+the report. See [architecture](docs/ARCHITECTURE.md).
 
 ## Current implementation
 
@@ -44,13 +105,14 @@ plots are in [benchmarks/data/](benchmarks/data/) and
 
 ```text
 .github/workflows/ci.yml       Cross-platform build and test workflow
-benchmarks/data/                Recorded CSV and JSON CPU results
+benchmarks/data/                Recorded CSV and JSON CPU/GPU results
 benchmarks/plots/               Generated benchmark visualizations
 benchmarks/scripts/             Python plotting utility
 include/gpuforge/gpu/           Optional dynamic OpenCL backend API
 src/gpu/                        OpenCL runtime and kernel integration
-kernels/opencl/                 Vector-add and naive matmul kernels
-docs/                          Architecture, build, benchmarking, and Git guides
+kernels/opencl/                 OpenCL kernel sources
+dashboard/                      Static React application and browser tests
+docs/                           Architecture, build, benchmarking, and Git guides
 include/gpuforge/core/          Public core headers
 include/gpuforge/benchmark/     Timing, validation, metadata, and export APIs
 include/gpuforge/cpu/           CPU matrix and multiplication APIs
@@ -105,7 +167,18 @@ Run `gpuforge benchmark --workload matmul --algorithm all --size 512 --tile-size
 for a matched comparison. Use `--backend opencl --algorithm opencl-tiled
 --tune-workgroup` for device-specific tile selection. See the [roadmap](ROADMAP.md).
 
+## Continuous integration
+
+In addition to the native matrix, Linux runs Clang ASan/UBSan. Hardware
+tests skip explicitly when a compatible GPU is absent. CI checks the
+dashboard manifest, lint, unit tests, production build and Chromium user
+flows. Both packaging jobs verify SHA256, extract the archive and run
+the executable outside the checkout. See [archive checks](docs/BUILDING.md#native-archives).
+
 ## Project documentation
+
+- [Dashboard development and deployment](docs/DASHBOARD.md)
+- [Running a packaged CLI](docs/USAGE.md)
 
 - [Build and development setup](docs/BUILDING.md)
 - [Architecture](docs/ARCHITECTURE.md)

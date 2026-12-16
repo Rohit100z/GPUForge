@@ -1,0 +1,60 @@
+{
+  "name": "gpuforge-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src scripts tests --max-warnings=0",
+    "data": "node scripts/data.ts",
+    "validate": "node scripts/data.ts --check",
+    "preview": "vite preview",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "motion": "15.0.3",
+    "echarts": "6.1.0",
+    "@tanstack/react-table": "8.21.3",
+    "@xyflow/react": "12.10.0",
+    "react-resizable-panels": "4.27.4",
+    "cmdk": "1.1.1",
+    "lucide-react": "1.92.0",
+    "zod": "4.6.7",
+    "papaparse": "5.7.2",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "radix-ui": "1.8.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "vite": "8.4.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "5.9.3",
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/papaparse": "5.5.3",
+    "vitest": "5.1.2",
+    "jsdom": "26.1.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@playwright/test": "1.66.0",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.76.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "@eslint/js": "10.0.1",
+    "prettier": "3.10.3"
+  }
+}

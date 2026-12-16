@@ -177,3 +177,29 @@ jobs:
 
   production:
     uses: ./.github/workflows/benchmark.yml
+
+  archives:
+    uses: ./.github/workflows/release.yml
+
+  dashboard:
+    name: Dashboard and Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run validate
+      - run: npm run lint
+      - run: npm test
+      - name: Type check and build
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

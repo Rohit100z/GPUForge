@@ -275,3 +275,35 @@ visualization, result schema, and timing methodology.
 - [Project specification](../PROJECT_SPEC.md)
 - [Roadmap](../ROADMAP.md)
 - [Progress](../PROGRESS.md)
+
+## Native archives
+
+In a fresh Release tree, use the same compiler environment as above.
+
+```sh
+cmake --preset release -DBUILD_TESTING=OFF
+cmake --build --preset release --parallel 4
+cpack --config build/release/CPackConfig.cmake
+```
+
+Find the ZIP (Windows) or tar.gz (Linux) and its SHA256 sidecar under
+`build/release/packages`. For your own build or a trusted CI artifact, run
+
+```sh
+cmake "-DARCHIVE=/absolute/path/to/archive.tar.gz" -P scripts/verify-package.cmake
+```
+
+Use the full ZIP path on Windows. The script checks the hash, extracts to
+a unique temporary directory, checks resources and version and validates
+CPU matmul, sum and Sobel from outside the checkout. Keep the sidecar
+beside the archive. SHA256 detects corruption and does not establish who
+built the package. See [runtime requirements](USAGE.md).
+
+[Native archives](../.github/workflows/release.yml) runs from CI and on
+approved vMAJOR.MINOR.PATCH tags that match PROJECT_VERSION. Tag approval
+is a maintainer responsibility. The workflow has read-only repository
+access and uploads Actions artifacts for 14 days. It creates no tags or
+public releases. The package recipe is shared across runs. Compiler and
+archive timestamps can change the bytes between builds.
+
+See [dashboard setup](DASHBOARD.md) for the separate frontend build.
