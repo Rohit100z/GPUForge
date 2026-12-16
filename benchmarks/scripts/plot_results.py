@@ -52,6 +52,7 @@ def load_json(path: Path) -> pd.DataFrame:
             {
                 **metadata,
                 **configuration,
+                "schema_version": report["schema_version"],
                 "algorithm": result.get("algorithm"),
                 "execution_mode": result.get("execution_mode"),
                 "available": result.get("available", False),
@@ -138,6 +139,7 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
         "tile_size",
         "gpu_tile_size",
         "computation_mean_ms",
+        "computation_median_ms",
         "end_to_end_mean_ms",
         "opencl_kernel_mean_ms",
         "opencl_host_to_device_mean_ms",
@@ -293,10 +295,10 @@ def save_scaling_plot(
 def save_gpu_kernel_comparison(results: pd.DataFrame, output_directory: Path) -> Path:
     selected = results.loc[
         results["algorithm"].isin(("opencl", "opencl_tiled"))
-        & results["opencl_kernel_mean_ms"].notna()
+        & results["computation_median_ms"].notna()
     ]
     grouped = (
-        selected.groupby(["plot_label", "algorithm"])["opencl_kernel_mean_ms"]
+        selected.groupby(["plot_label", "algorithm"])["computation_median_ms"]
         .median()
         .unstack("algorithm")
     )
@@ -330,7 +332,7 @@ def save_gpu_kernel_speedup(results: pd.DataFrame, output_directory: Path) -> Pa
     axis.bar(grouped.index.astype(str), grouped.to_numpy(dtype=float))
     axis.axhline(1.0, color="black", linewidth=1, linestyle="--")
     axis.set_xlabel("Square matrix size (N x N)")
-    axis.set_ylabel("Tiled / naive GPU kernel speedup")
+    axis.set_ylabel("Naive / tiled kernel time (median ratio)")
     axis.set_title("OpenCL kernel-only speedup")
     axis.grid(axis="y", alpha=0.25)
     figure.savefig(path, dpi=160)
@@ -357,7 +359,7 @@ def save_end_to_end_comparison(
     path = output_directory / "phase5_end_to_end_cpu_gpu.png"
     axis = grouped.plot(kind="bar", figsize=(11, 6), rot=0)
     axis.set_xlabel("Square matrix size (N x N)")
-    axis.set_ylabel("Median end-to-end time (ms)")
+    axis.set_ylabel("Mean end-to-end time (ms)")
     axis.set_title("CPU and OpenCL end-to-end comparison")
     axis.set_yscale("log")
     axis.grid(axis="y", alpha=0.25)
@@ -374,10 +376,10 @@ def save_gpu_tile_comparison(
     selected = results.loc[
         (results["algorithm"] == "opencl_tiled")
         & results["gpu_tile_size"].notna()
-        & results["opencl_kernel_mean_ms"].notna()
+        & results["computation_median_ms"].notna()
     ]
     grouped = (
-        selected.groupby(["rows", "gpu_tile_size"])["opencl_kernel_mean_ms"]
+        selected.groupby(["rows", "gpu_tile_size"])["computation_median_ms"]
         .median()
         .reset_index()
     )
@@ -387,7 +389,7 @@ def save_gpu_tile_comparison(
         size_results = size_results.sort_values("gpu_tile_size")
         axis.plot(
             size_results["gpu_tile_size"],
-            size_results["opencl_kernel_mean_ms"],
+            size_results["computation_median_ms"],
             marker="o",
             label=f"{int(matrix_size)} x {int(matrix_size)}",
         )
@@ -442,7 +444,7 @@ def save_gpu_overhead_breakdown(
         axis.plot(x, operation, marker="o", linestyle="--", label=f"{algorithm}: operation total")
     axis.set_xticks(positions, [str(int(size)) for size in sizes])
     axis.set_xlabel("Square matrix size (N x N)")
-    axis.set_ylabel("Median time (ms)")
+    axis.set_ylabel("Mean time (ms)")
     axis.set_title("OpenCL operation timing breakdown")
     axis.grid(axis="y", alpha=0.25)
     axis.legend(ncol=2, fontsize=8, frameon=False)
@@ -468,7 +470,7 @@ def save_gpu_gflops_scaling(
     axis = grouped.plot(marker="o", figsize=(10, 5.5))
     axis.set_xlabel("Square matrix size (N)")
     axis.set_ylabel("GFLOPS")
-    axis.set_title("CPU and GPU throughput scaling")
+    axis.set_title("CPU computation and OpenCL kernel throughput")
     axis.grid(alpha=0.25)
     axis.legend(ncol=3, frameon=False)
     axis.figure.tight_layout()
