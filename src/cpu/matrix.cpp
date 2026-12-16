@@ -6,13 +6,10 @@
 
 namespace gpuforge::cpu {
 
-Matrix::Matrix(std::size_t rows, std::size_t cols)
-    : Matrix(rows, cols, 0.0F) {}
+Matrix::Matrix(std::size_t rows, std::size_t cols) : Matrix(rows, cols, 0.0F) {}
 
 Matrix::Matrix(std::size_t rows, std::size_t cols, float initial_value)
-    : rows_(rows),
-      cols_(cols),
-      data_(checked_element_count(rows, cols), initial_value) {}
+    : rows_(rows), cols_(cols), data_(checked_element_count(rows, cols), initial_value) {}
 
 Matrix& Matrix::operator=(const Matrix& other) {
     if (this != &other) {
@@ -24,9 +21,7 @@ Matrix& Matrix::operator=(const Matrix& other) {
 }
 
 Matrix::Matrix(Matrix&& other) noexcept
-    : rows_(other.rows_),
-      cols_(other.cols_),
-      data_(std::move(other.data_)) {
+    : rows_(other.rows_), cols_(other.cols_), data_(std::move(other.data_)) {
     other.rows_ = 0;
     other.cols_ = 0;
     other.data_.clear();

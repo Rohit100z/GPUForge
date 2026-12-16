@@ -14,16 +14,7 @@
 
 namespace gpuforge::benchmark {
 
-enum class Algorithm {
-    naive,
-    ikj,
-    tiled,
-    parallel,
-    openmp,
-    simd,
-    opencl,
-    opencl_tiled
-};
+enum class Algorithm { naive, ikj, tiled, parallel, openmp, simd, opencl, opencl_tiled };
 
 struct BenchmarkOptions {
     std::size_t rows = 512;
@@ -92,10 +83,8 @@ const char* algorithm_execution_mode(Algorithm algorithm) noexcept;
 bool algorithm_available(Algorithm algorithm) noexcept;
 const char* algorithm_unavailable_reason(Algorithm algorithm) noexcept;
 std::vector<Algorithm> all_algorithms();
-std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows,
-                                                    std::size_t inner,
-                                                    std::size_t cols,
-                                                    std::uint32_t seed);
+std::pair<cpu::Matrix, cpu::Matrix> generate_inputs(std::size_t rows, std::size_t inner,
+                                                    std::size_t cols, std::uint32_t seed);
 BenchmarkReport run_workload(BenchmarkOptions options, bool include_opencl);
 BenchmarkReport run_benchmark(const BenchmarkOptions& options,
                               const std::vector<Algorithm>& algorithms,

@@ -58,7 +58,7 @@ bool opencl_available() noexcept;
 std::vector<OpenCLDeviceInfo> enumerate_opencl_devices();
 
 class OpenCLBackend {
-public:
+  public:
     OpenCLBackend();
     ~OpenCLBackend();
 
@@ -72,18 +72,17 @@ public:
     double initialization_milliseconds() const noexcept;
     OpenCLKernelLimits tiled_kernel_limits(std::size_t tile_size);
 
-    std::pair<cpu::Matrix, OpenCLTiming> execute(
-        Shape shape, const std::vector<float>& a, const std::vector<float>& b = {});
-    OpenCLVectorAddResult vector_add(const std::vector<float>& lhs,
-                                     const std::vector<float>& rhs);
-    std::pair<cpu::Matrix, OpenCLTiming> multiply_naive(const cpu::Matrix& lhs,
-                                                         const cpu::Matrix& rhs,
-                                                         bool reuse_buffers = true);
-    std::pair<cpu::Matrix, OpenCLTiming> multiply_tiled(
-        const cpu::Matrix& lhs, const cpu::Matrix& rhs,
-        std::size_t tile_size, bool reuse_buffers = true);
+    std::pair<cpu::Matrix, OpenCLTiming> execute(Shape shape, const std::vector<float>& a,
+                                                 const std::vector<float>& b = {});
+    OpenCLVectorAddResult vector_add(const std::vector<float>& lhs, const std::vector<float>& rhs);
+    std::pair<cpu::Matrix, OpenCLTiming>
+    multiply_naive(const cpu::Matrix& lhs, const cpu::Matrix& rhs, bool reuse_buffers = true);
+    std::pair<cpu::Matrix, OpenCLTiming> multiply_tiled(const cpu::Matrix& lhs,
+                                                        const cpu::Matrix& rhs,
+                                                        std::size_t tile_size,
+                                                        bool reuse_buffers = true);
 
-private:
+  private:
     struct Implementation;
     Implementation* implementation_ = nullptr;
 };

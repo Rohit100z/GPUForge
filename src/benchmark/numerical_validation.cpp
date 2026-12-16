@@ -7,8 +7,7 @@
 
 namespace gpuforge::benchmark {
 
-ValidationResult validate_matrices(const cpu::Matrix& reference,
-                                   const cpu::Matrix& actual,
+ValidationResult validate_matrices(const cpu::Matrix& reference, const cpu::Matrix& actual,
                                    const NumericalTolerances& tolerances) {
     if (!std::isfinite(tolerances.absolute) || tolerances.absolute < 0.0 ||
         !std::isfinite(tolerances.relative) || tolerances.relative < 0.0) {
@@ -43,23 +42,18 @@ ValidationResult validate_matrices(const cpu::Matrix& reference,
         }
 
         const double absolute_error = std::abs(observed - expected);
-        const double relative_denominator =
-            std::max(std::abs(expected), tolerances.absolute);
+        const double relative_denominator = std::max(std::abs(expected), tolerances.absolute);
         const double relative_error =
             relative_denominator == 0.0
-                ? (absolute_error == 0.0 ? 0.0
-                                          : std::numeric_limits<double>::infinity())
+                ? (absolute_error == 0.0 ? 0.0 : std::numeric_limits<double>::infinity())
                 : absolute_error / relative_denominator;
 
-        result.maximum_absolute_error =
-            std::max(result.maximum_absolute_error, absolute_error);
-        result.maximum_relative_error =
-            std::max(result.maximum_relative_error, relative_error);
+        result.maximum_absolute_error = std::max(result.maximum_absolute_error, absolute_error);
+        result.maximum_relative_error = std::max(result.maximum_relative_error, relative_error);
         absolute_error_sum += absolute_error;
         squared_error_sum += absolute_error * absolute_error;
 
-        const double allowed_error =
-            tolerances.absolute + tolerances.relative * std::abs(expected);
+        const double allowed_error = tolerances.absolute + tolerances.relative * std::abs(expected);
         if (absolute_error > allowed_error) {
             result.passed = false;
         }

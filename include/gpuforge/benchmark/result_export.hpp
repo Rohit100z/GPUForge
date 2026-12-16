@@ -6,10 +6,7 @@
 
 namespace gpuforge::benchmark {
 
-enum class ExportFormat {
-    csv,
-    json
-};
+enum class ExportFormat { csv, json };
 
 void export_report(const BenchmarkReport& report, const std::filesystem::path& path,
                    ExportFormat format);

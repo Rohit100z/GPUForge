@@ -25,23 +25,22 @@ void validate_compatible_dimensions(const Matrix& lhs, const Matrix& rhs) {
 }
 
 void multiply_ikj_rows(const float* lhs_data, const float* rhs_data, float* result_data,
-                      std::size_t inner_size, std::size_t result_cols,
-                      std::size_t row_begin, std::size_t row_end) {
+                       std::size_t inner_size, std::size_t result_cols, std::size_t row_begin,
+                       std::size_t row_end) {
     for (std::size_t row = row_begin; row < row_end; ++row) {
         const std::size_t result_row_offset = row * result_cols;
         for (std::size_t inner = 0; inner < inner_size; ++inner) {
             const float lhs_value = lhs_data[row * inner_size + inner];
             const std::size_t rhs_row_offset = inner * result_cols;
             for (std::size_t col = 0; col < result_cols; ++col) {
-                result_data[result_row_offset + col] +=
-                    lhs_value * rhs_data[rhs_row_offset + col];
+                result_data[result_row_offset + col] += lhs_value * rhs_data[rhs_row_offset + col];
             }
         }
     }
 }
 
 class ThreadJoiner {
-public:
+  public:
     explicit ThreadJoiner(std::vector<std::thread>& threads) : threads_(threads) {}
 
     ~ThreadJoiner() {
@@ -59,7 +58,7 @@ public:
     ThreadJoiner(const ThreadJoiner&) = delete;
     ThreadJoiner& operator=(const ThreadJoiner&) = delete;
 
-private:
+  private:
     std::vector<std::thread>& threads_;
 };
 
@@ -84,8 +83,7 @@ Matrix multiply_naive(const Matrix& lhs, const Matrix& rhs) {
         for (std::size_t col = 0; col < result_cols; ++col) {
             float sum = 0.0F;
             for (std::size_t inner = 0; inner < inner_size; ++inner) {
-                sum += lhs_data[row * inner_size + inner] *
-                       rhs_data[inner * result_cols + col];
+                sum += lhs_data[row * inner_size + inner] * rhs_data[inner * result_cols + col];
             }
             result_data[row * result_cols + col] = sum;
         }
@@ -109,8 +107,7 @@ Matrix multiply_ikj(const Matrix& lhs, const Matrix& rhs) {
     const float* rhs_data = rhs.data();
     float* result_data = result.data();
 
-    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
-                      lhs.rows());
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0, lhs.rows());
 
     return result;
 }
@@ -146,8 +143,8 @@ Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t threa
         const std::size_t row_count = rows_per_worker + (worker < extra_rows ? 1 : 0);
         const std::size_t row_end = row_begin + row_count;
         threads.emplace_back([=] {
-            multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols,
-                              row_begin, row_end);
+            multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, row_begin,
+                              row_end);
         });
         row_begin = row_end;
     }
@@ -156,8 +153,7 @@ Matrix multiply_parallel(const Matrix& lhs, const Matrix& rhs, std::size_t threa
     return result;
 }
 
-Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs,
-                       std::size_t thread_count) {
+Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs, std::size_t thread_count) {
     if (thread_count > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
         throw std::invalid_argument("OpenMP thread count exceeds the supported range");
     }
@@ -182,13 +178,12 @@ Matrix multiply_openmp(const Matrix& lhs, const Matrix& rhs,
 #pragma omp parallel for schedule(static) num_threads(worker_count)
     for (std::int64_t row = 0; row < static_cast<std::int64_t>(lhs.rows()); ++row) {
         const std::size_t row_index = static_cast<std::size_t>(row);
-        multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols,
-                          row_index, row_index + 1);
+        multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, row_index,
+                          row_index + 1);
     }
 #else
     (void)thread_count;
-    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
-                      lhs.rows());
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0, lhs.rows());
 #endif
 
     return result;
@@ -227,8 +222,7 @@ Matrix multiply_simd(const Matrix& lhs, const Matrix& rhs) {
             std::size_t col = 0;
             for (; col < vector_cols; col += 4) {
                 const __m128 rhs_values = _mm_loadu_ps(rhs_data + rhs_row_offset + col);
-                const __m128 result_values =
-                    _mm_loadu_ps(result_data + result_row_offset + col);
+                const __m128 result_values = _mm_loadu_ps(result_data + result_row_offset + col);
                 const __m128 products = _mm_mul_ps(lhs_values, rhs_values);
                 _mm_storeu_ps(result_data + result_row_offset + col,
                               _mm_add_ps(result_values, products));
@@ -240,8 +234,7 @@ Matrix multiply_simd(const Matrix& lhs, const Matrix& rhs) {
         }
     }
 #else
-    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0,
-                      lhs.rows());
+    multiply_ikj_rows(lhs_data, rhs_data, result_data, inner_size, result_cols, 0, lhs.rows());
 #endif
 
     return result;
@@ -275,8 +268,7 @@ Matrix multiply_tiled(const Matrix& lhs, const Matrix& rhs, std::size_t tile_siz
     float* result_data = result.data();
 
     for (std::size_t row_begin = 0; row_begin < lhs.rows();) {
-        const std::size_t row_end =
-            row_begin + std::min(tile_size, lhs.rows() - row_begin);
+        const std::size_t row_end = row_begin + std::min(tile_size, lhs.rows() - row_begin);
         for (std::size_t inner_begin = 0; inner_begin < inner_size;) {
             const std::size_t inner_end =
                 inner_begin + std::min(tile_size, inner_size - inner_begin);

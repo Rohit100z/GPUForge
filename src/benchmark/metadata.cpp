@@ -32,8 +32,7 @@ namespace gpuforge::benchmark {
 namespace {
 
 std::string utc_timestamp() {
-    const std::time_t now = std::chrono::system_clock::to_time_t(
-        std::chrono::system_clock::now());
+    const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
     std::tm utc_time{};
 #if defined(_WIN32)
     gmtime_s(&utc_time, &now);
@@ -57,8 +56,7 @@ std::string cpu_brand() {
         __cpuid(registers, static_cast<int>(0x80000002U + leaf));
         for (int index = 0; index < 4; ++index) {
             const unsigned int value = static_cast<unsigned int>(registers[index]);
-            const std::size_t offset =
-                static_cast<std::size_t>(leaf * 16 + index * 4);
+            const std::size_t offset = static_cast<std::size_t>(leaf * 16 + index * 4);
             brand[offset] = static_cast<char>(value & 0xFFU);
             brand[offset + 1] = static_cast<char>((value >> 8U) & 0xFFU);
             brand[offset + 2] = static_cast<char>((value >> 16U) & 0xFFU);
@@ -71,8 +69,8 @@ std::string cpu_brand() {
         return "unavailable";
     }
     for (unsigned int leaf = 0; leaf < 3; ++leaf) {
-        if (__get_cpuid(0x80000002U + leaf, &registers[0], &registers[1],
-                        &registers[2], &registers[3]) == 0) {
+        if (__get_cpuid(0x80000002U + leaf, &registers[0], &registers[1], &registers[2],
+                        &registers[3]) == 0) {
             return "unavailable";
         }
         for (std::size_t index = 0; index < 4; ++index) {
@@ -123,9 +121,8 @@ BenchmarkMetadata collect_metadata() {
     metadata.logical_cpu_count = static_cast<std::size_t>(std::thread::hardware_concurrency());
     metadata.compiler = GPUFORGE_COMPILER_ID;
     metadata.compiler_version = GPUFORGE_COMPILER_VERSION;
-    metadata.build_configuration = GPUFORGE_BUILD_CONFIGURATION[0] == '\0'
-                                      ? "unavailable"
-                                      : GPUFORGE_BUILD_CONFIGURATION;
+    metadata.build_configuration =
+        GPUFORGE_BUILD_CONFIGURATION[0] == '\0' ? "unavailable" : GPUFORGE_BUILD_CONFIGURATION;
     if (metadata.compiler.empty() || metadata.compiler == "unknown") {
         metadata.compiler = "unavailable";
     }

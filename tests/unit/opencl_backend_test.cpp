@@ -34,8 +34,7 @@ TEST(OpenCLBackendTest, ExecutesVectorAdditionOnGpu) {
     gpuforge::gpu::OpenCLBackend backend;
     const std::vector<float> lhs{1.0F, 2.0F, 3.0F, 4.0F, 5.0F};
     const std::vector<float> rhs{5.0F, 4.0F, 3.0F, 2.0F, 1.0F};
-    const gpuforge::gpu::OpenCLVectorAddResult result =
-        backend.vector_add(lhs, rhs);
+    const gpuforge::gpu::OpenCLVectorAddResult result = backend.vector_add(lhs, rhs);
 
     ASSERT_EQ(result.values.size(), lhs.size());
     for (std::size_t index = 0; index < result.values.size(); ++index) {
@@ -61,8 +60,7 @@ TEST(OpenCLBackendTest, ExecutesRectangularMatmulAndMatchesCpuReference) {
 
     gpuforge::gpu::OpenCLBackend backend;
     const auto gpu_result = backend.multiply_naive(lhs, rhs);
-    const gpuforge::cpu::Matrix reference =
-        gpuforge::cpu::multiply_naive(lhs, rhs);
+    const gpuforge::cpu::Matrix reference = gpuforge::cpu::multiply_naive(lhs, rhs);
 
     EXPECT_GT(gpu_result.second.kernel_ms, 0.0);
     ASSERT_EQ(gpu_result.first.rows(), reference.rows());
@@ -70,8 +68,7 @@ TEST(OpenCLBackendTest, ExecutesRectangularMatmulAndMatchesCpuReference) {
     for (std::size_t index = 0; index < reference.size(); ++index) {
         const float difference =
             std::fabs(gpu_result.first.data()[index] - reference.data()[index]);
-        EXPECT_LE(difference, 1.0e-4F +
-                                  1.0e-4F * std::fabs(reference.data()[index]));
+        EXPECT_LE(difference, 1.0e-4F + 1.0e-4F * std::fabs(reference.data()[index]));
     }
 }
 
@@ -86,9 +83,8 @@ TEST(OpenCLBackendTest, ExecutesTiledMatmulAndReusesFreshBuffers) {
     EXPECT_EQ(limits.required_local_memory_bytes, 2U * 8U * 8U * sizeof(float));
     const auto device = backend.device_info();
     ASSERT_GE(device.max_work_item_sizes.size(), 2U);
-    EXPECT_THROW(
-        backend.tiled_kernel_limits(device.max_work_item_sizes[0] + 1U),
-        std::invalid_argument);
+    EXPECT_THROW(backend.tiled_kernel_limits(device.max_work_item_sizes[0] + 1U),
+                 std::invalid_argument);
 
     gpuforge::cpu::Matrix lhs(7, 5);
     gpuforge::cpu::Matrix rhs(5, 3);
@@ -128,17 +124,14 @@ TEST(OpenCLBackendTest, ExecutesTiledMatmulAndReusesFreshBuffers) {
     EXPECT_TRUE(refreshed.second.buffers_reused);
     for (std::size_t index = 0; index < refreshed_reference.size(); ++index) {
         EXPECT_NEAR(refreshed.first.data()[index], refreshed_reference.data()[index],
-                    1.0e-4F + 1.0e-4F *
-                                  std::fabs(refreshed_reference.data()[index]));
+                    1.0e-4F + 1.0e-4F * std::fabs(refreshed_reference.data()[index]));
     }
 
-    const auto grown_buffers = backend.multiply_tiled(
-        gpuforge::cpu::Matrix(11, 9, 1.0F),
-        gpuforge::cpu::Matrix(9, 6, 2.0F), 8);
+    const auto grown_buffers = backend.multiply_tiled(gpuforge::cpu::Matrix(11, 9, 1.0F),
+                                                      gpuforge::cpu::Matrix(9, 6, 2.0F), 8);
     EXPECT_EQ(grown_buffers.first(0, 0), 18.0F);
-    const auto changed_size = backend.multiply_tiled(
-        gpuforge::cpu::Matrix(3, 2, 1.0F),
-        gpuforge::cpu::Matrix(2, 4, 2.0F), 8);
+    const auto changed_size = backend.multiply_tiled(gpuforge::cpu::Matrix(3, 2, 1.0F),
+                                                     gpuforge::cpu::Matrix(2, 4, 2.0F), 8);
     EXPECT_TRUE(changed_size.second.buffers_reused);
     EXPECT_EQ(changed_size.first(0, 0), 4.0F);
 }
@@ -149,29 +142,23 @@ TEST(OpenCLBackendTest, HandlesInvalidAndZeroMatmulDimensions) {
     }
 
     gpuforge::gpu::OpenCLBackend backend;
-    EXPECT_THROW(backend.multiply_naive(
-                     gpuforge::cpu::Matrix(2, 3),
-                     gpuforge::cpu::Matrix(4, 2)),
+    EXPECT_THROW(backend.multiply_naive(gpuforge::cpu::Matrix(2, 3), gpuforge::cpu::Matrix(4, 2)),
                  std::invalid_argument);
-    EXPECT_THROW(backend.multiply_tiled(
-                     gpuforge::cpu::Matrix(2, 3),
-                     gpuforge::cpu::Matrix(3, 2), 0),
-                 std::invalid_argument);
+    EXPECT_THROW(
+        backend.multiply_tiled(gpuforge::cpu::Matrix(2, 3), gpuforge::cpu::Matrix(3, 2), 0),
+        std::invalid_argument);
 
-    const auto zero_inner = backend.multiply_naive(
-        gpuforge::cpu::Matrix(2, 0),
-        gpuforge::cpu::Matrix(0, 3));
+    const auto zero_inner =
+        backend.multiply_naive(gpuforge::cpu::Matrix(2, 0), gpuforge::cpu::Matrix(0, 3));
     EXPECT_EQ(zero_inner.first.rows(), 2U);
     EXPECT_EQ(zero_inner.first.cols(), 3U);
     EXPECT_EQ(zero_inner.first.size(), 6U);
 
-    const auto zero_rows = backend.multiply_naive(
-        gpuforge::cpu::Matrix(0, 3),
-        gpuforge::cpu::Matrix(3, 2));
+    const auto zero_rows =
+        backend.multiply_naive(gpuforge::cpu::Matrix(0, 3), gpuforge::cpu::Matrix(3, 2));
     EXPECT_TRUE(zero_rows.first.empty());
-    const auto zero_inner_tiled = backend.multiply_tiled(
-        gpuforge::cpu::Matrix(2, 0),
-        gpuforge::cpu::Matrix(0, 3), 8);
+    const auto zero_inner_tiled =
+        backend.multiply_tiled(gpuforge::cpu::Matrix(2, 0), gpuforge::cpu::Matrix(0, 3), 8);
     EXPECT_EQ(zero_inner_tiled.first.rows(), 2U);
     EXPECT_EQ(zero_inner_tiled.first.cols(), 3U);
     EXPECT_EQ(zero_inner_tiled.first(1, 2), 0.0F);

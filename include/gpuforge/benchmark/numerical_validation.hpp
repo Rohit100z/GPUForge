@@ -25,8 +25,7 @@ struct ValidationResult {
     std::string message;
 };
 
-ValidationResult validate_matrices(const cpu::Matrix& reference,
-                                   const cpu::Matrix& actual,
+ValidationResult validate_matrices(const cpu::Matrix& reference, const cpu::Matrix& actual,
                                    const NumericalTolerances& tolerances = {});
 
 } // namespace gpuforge::benchmark

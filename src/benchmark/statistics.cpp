@@ -21,15 +21,14 @@ SummaryStatistics summarize(const std::vector<double>& samples) {
     result.sample_count = samples.size();
     result.minimum = *std::min_element(samples.begin(), samples.end());
     result.maximum = *std::max_element(samples.begin(), samples.end());
-    result.mean = std::accumulate(samples.begin(), samples.end(), 0.0) /
-                  static_cast<double>(samples.size());
+    result.mean =
+        std::accumulate(samples.begin(), samples.end(), 0.0) / static_cast<double>(samples.size());
 
     std::vector<double> ordered = samples;
     std::sort(ordered.begin(), ordered.end());
     const std::size_t middle = ordered.size() / 2;
-    result.median = ordered.size() % 2 == 0
-                        ? (ordered[middle - 1] + ordered[middle]) / 2.0
-                        : ordered[middle];
+    result.median =
+        ordered.size() % 2 == 0 ? (ordered[middle - 1] + ordered[middle]) / 2.0 : ordered[middle];
 
     double squared_deviation_sum = 0.0;
     for (double sample : samples) {
@@ -48,15 +47,12 @@ double calculate_gflops(std::size_t rows, std::size_t inner, std::size_t cols,
     }
 
     const long double operations = 2.0L * static_cast<long double>(rows) *
-                                  static_cast<long double>(inner) *
-                                  static_cast<long double>(cols);
-    const long double seconds =
-        static_cast<long double>(elapsed_milliseconds) / 1000.0L;
+                                   static_cast<long double>(inner) * static_cast<long double>(cols);
+    const long double seconds = static_cast<long double>(elapsed_milliseconds) / 1000.0L;
     return static_cast<double>(operations / seconds / 1.0e9L);
 }
 
-double calculate_speedup(double baseline_milliseconds,
-                         double candidate_milliseconds) {
+double calculate_speedup(double baseline_milliseconds, double candidate_milliseconds) {
     if (!std::isfinite(baseline_milliseconds) || baseline_milliseconds <= 0.0 ||
         !std::isfinite(candidate_milliseconds) || candidate_milliseconds <= 0.0) {
         throw std::invalid_argument("Speedup timings must be finite and greater than zero");

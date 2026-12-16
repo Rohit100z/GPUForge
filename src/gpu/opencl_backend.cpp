@@ -70,14 +70,21 @@ constexpr cl_uint CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE = 0x11B3U;
 
 using FN_clGetPlatformIDs = cl_int (*)(cl_uint, cl_platform_id*, cl_uint*);
 using FN_clGetPlatformInfo = cl_int (*)(cl_platform_id, cl_uint, size_t, void*, size_t*);
-using FN_clGetDeviceIDs = cl_int (*)(cl_platform_id, cl_device_type, cl_uint, cl_device_id*, cl_uint*);
+using FN_clGetDeviceIDs = cl_int (*)(cl_platform_id, cl_device_type, cl_uint, cl_device_id*,
+                                     cl_uint*);
 using FN_clGetDeviceInfo = cl_int (*)(cl_device_id, cl_uint, size_t, void*, size_t*);
-using FN_clCreateContext = cl_context (*)(const cl_context_properties*, cl_uint, const cl_device_id*, void (*)(const char*, const void*, size_t, void*), void*, cl_int*);
+using FN_clCreateContext = cl_context (*)(const cl_context_properties*, cl_uint,
+                                          const cl_device_id*,
+                                          void (*)(const char*, const void*, size_t, void*), void*,
+                                          cl_int*);
 using FN_clCreateCommandQueue = cl_command_queue (*)(cl_context, cl_device_id, cl_ulong, cl_int*);
 using FN_clCreateBuffer = cl_mem (*)(cl_context, cl_ulong, size_t, void*, cl_int*);
-using FN_clCreateProgramWithSource = cl_program (*)(cl_context, cl_uint, const char**, const size_t*, cl_int*);
-using FN_clBuildProgram = cl_int (*)(cl_program, cl_uint, const cl_device_id*, const char*, void (*)(cl_program, void*), void*);
-using FN_clGetProgramBuildInfo = cl_int (*)(cl_program, cl_device_id, cl_uint, size_t, void*, size_t*);
+using FN_clCreateProgramWithSource = cl_program (*)(cl_context, cl_uint, const char**,
+                                                    const size_t*, cl_int*);
+using FN_clBuildProgram = cl_int (*)(cl_program, cl_uint, const cl_device_id*, const char*,
+                                     void (*)(cl_program, void*), void*);
+using FN_clGetProgramBuildInfo = cl_int (*)(cl_program, cl_device_id, cl_uint, size_t, void*,
+                                            size_t*);
 using FN_clCreateKernel = cl_kernel (*)(cl_program, const char*, cl_int*);
 using FN_clReleaseKernel = cl_int (*)(cl_kernel);
 using FN_clReleaseProgram = cl_int (*)(cl_program);
@@ -86,16 +93,21 @@ using FN_clReleaseEvent = cl_int (*)(cl_event);
 using FN_clReleaseCommandQueue = cl_int (*)(cl_command_queue);
 using FN_clReleaseContext = cl_int (*)(cl_context);
 using FN_clSetKernelArg = cl_int (*)(cl_kernel, cl_uint, size_t, const void*);
-using FN_clEnqueueWriteBuffer = cl_int (*)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, const void*, cl_uint, const cl_event*, cl_event*);
-using FN_clEnqueueReadBuffer = cl_int (*)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, void*, cl_uint, const cl_event*, cl_event*);
-using FN_clEnqueueNDRangeKernel = cl_int (*)(cl_command_queue, cl_kernel, cl_uint, const size_t*, const size_t*, const size_t*, cl_uint, const cl_event*, cl_event*);
+using FN_clEnqueueWriteBuffer = cl_int (*)(cl_command_queue, cl_mem, cl_uint, size_t, size_t,
+                                           const void*, cl_uint, const cl_event*, cl_event*);
+using FN_clEnqueueReadBuffer = cl_int (*)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, void*,
+                                          cl_uint, const cl_event*, cl_event*);
+using FN_clEnqueueNDRangeKernel = cl_int (*)(cl_command_queue, cl_kernel, cl_uint, const size_t*,
+                                             const size_t*, const size_t*, cl_uint, const cl_event*,
+                                             cl_event*);
 using FN_clFinish = cl_int (*)(cl_command_queue);
 using FN_clGetEventProfilingInfo = cl_int (*)(cl_event, cl_uint, size_t, void*, size_t*);
-using FN_clGetKernelWorkGroupInfo = cl_int (*)(cl_kernel, cl_device_id, cl_uint, size_t, void*, size_t*);
+using FN_clGetKernelWorkGroupInfo = cl_int (*)(cl_kernel, cl_device_id, cl_uint, size_t, void*,
+                                               size_t*);
 using FN_clReleaseObject = cl_int (*)(void*);
 
 class LibraryHandle {
-public:
+  public:
     LibraryHandle() = default;
     explicit LibraryHandle(void* handle) : handle_(handle) {}
     ~LibraryHandle() {
@@ -112,8 +124,7 @@ public:
 
     LibraryHandle(const LibraryHandle&) = delete;
     LibraryHandle& operator=(const LibraryHandle&) = delete;
-    LibraryHandle(LibraryHandle&& other) noexcept
-        : handle_(other.handle_) {
+    LibraryHandle(LibraryHandle&& other) noexcept : handle_(other.handle_) {
         other.handle_ = nullptr;
     }
     LibraryHandle& operator=(LibraryHandle&& other) noexcept {
@@ -137,12 +148,11 @@ public:
         return handle_;
     }
 
-private:
+  private:
     void* handle_ = nullptr;
 };
 
-template <typename Function>
-Function load_function(void* library, const char* name) {
+template <typename Function> Function load_function(void* library, const char* name) {
 #if defined(_WIN32)
     return reinterpret_cast<Function>(GetProcAddress(static_cast<HMODULE>(library), name));
 #else
@@ -165,8 +175,7 @@ void* load_library() {
 #endif
 }
 
-std::string query_string(FN_clGetPlatformInfo query,
-                         cl_platform_id platform, cl_uint name) {
+std::string query_string(FN_clGetPlatformInfo query, cl_platform_id platform, cl_uint name) {
     size_t size = 0;
     if (query(platform, name, 0, nullptr, &size) != CL_SUCCESS_VALUE || size == 0) {
         return "unavailable";
@@ -181,8 +190,7 @@ std::string query_string(FN_clGetPlatformInfo query,
     return value;
 }
 
-std::string query_device_string(FN_clGetDeviceInfo query,
-                         cl_device_id device, cl_uint name) {
+std::string query_device_string(FN_clGetDeviceInfo query, cl_device_id device, cl_uint name) {
     size_t size = 0;
     if (query(device, name, 0, nullptr, &size) != CL_SUCCESS_VALUE || size == 0) {
         return "unavailable";
@@ -198,8 +206,7 @@ std::string query_device_string(FN_clGetDeviceInfo query,
 }
 
 template <typename T>
-T query_scalar(FN_clGetDeviceInfo query, cl_device_id device, cl_uint name,
-               T fallback = T{}) {
+T query_scalar(FN_clGetDeviceInfo query, cl_device_id device, cl_uint name, T fallback = T{}) {
     T value{};
     if (query(device, name, sizeof(T), &value, nullptr) != CL_SUCCESS_VALUE) {
         return fallback;
@@ -250,8 +257,7 @@ struct OwnedObject {
 
     OwnedObject(const OwnedObject&) = delete;
     OwnedObject& operator=(const OwnedObject&) = delete;
-    OwnedObject(OwnedObject&& other) noexcept
-        : handle(other.handle), release(other.release) {
+    OwnedObject(OwnedObject&& other) noexcept : handle(other.handle), release(other.release) {
         other.handle = nullptr;
         other.release = nullptr;
     }
@@ -355,7 +361,8 @@ struct OpenCLRuntime {
         create_buffer = reinterpret_cast<FN_clCreateBuffer>(
             load_function<FN_clCreateBuffer>(library.handle(), "clCreateBuffer"));
         create_program = reinterpret_cast<FN_clCreateProgramWithSource>(
-            load_function<FN_clCreateProgramWithSource>(library.handle(), "clCreateProgramWithSource"));
+            load_function<FN_clCreateProgramWithSource>(library.handle(),
+                                                        "clCreateProgramWithSource"));
         build_program = reinterpret_cast<FN_clBuildProgram>(
             load_function<FN_clBuildProgram>(library.handle(), "clBuildProgram"));
         get_program_build_info = reinterpret_cast<FN_clGetProgramBuildInfo>(
@@ -382,25 +389,25 @@ struct OpenCLRuntime {
             load_function<FN_clEnqueueReadBuffer>(library.handle(), "clEnqueueReadBuffer"));
         enqueue_kernel = reinterpret_cast<FN_clEnqueueNDRangeKernel>(
             load_function<FN_clEnqueueNDRangeKernel>(library.handle(), "clEnqueueNDRangeKernel"));
-        finish = reinterpret_cast<FN_clFinish>(load_function<FN_clFinish>(library.handle(), "clFinish"));
+        finish =
+            reinterpret_cast<FN_clFinish>(load_function<FN_clFinish>(library.handle(), "clFinish"));
         get_event_profiling_info = reinterpret_cast<FN_clGetEventProfilingInfo>(
             load_function<FN_clGetEventProfilingInfo>(library.handle(), "clGetEventProfilingInfo"));
         get_kernel_work_group_info = reinterpret_cast<FN_clGetKernelWorkGroupInfo>(
-            load_function<FN_clGetKernelWorkGroupInfo>(library.handle(), "clGetKernelWorkGroupInfo"));
+            load_function<FN_clGetKernelWorkGroupInfo>(library.handle(),
+                                                       "clGetKernelWorkGroupInfo"));
 
         if (get_platform_ids == nullptr || get_platform_info == nullptr ||
-            get_device_ids == nullptr || get_device_info == nullptr ||
-            create_context == nullptr || create_command_queue == nullptr ||
-            create_buffer == nullptr || create_program == nullptr ||
-            build_program == nullptr || get_program_build_info == nullptr ||
-            create_kernel == nullptr || set_kernel_arg == nullptr ||
-            enqueue_write == nullptr || enqueue_read == nullptr ||
-            enqueue_kernel == nullptr || finish == nullptr ||
-            get_event_profiling_info == nullptr ||
-            get_kernel_work_group_info == nullptr ||
-            release_kernel == nullptr || release_program == nullptr ||
-            release_mem_object == nullptr || release_event == nullptr ||
-            release_command_queue == nullptr || release_context == nullptr) {
+            get_device_ids == nullptr || get_device_info == nullptr || create_context == nullptr ||
+            create_command_queue == nullptr || create_buffer == nullptr ||
+            create_program == nullptr || build_program == nullptr ||
+            get_program_build_info == nullptr || create_kernel == nullptr ||
+            set_kernel_arg == nullptr || enqueue_write == nullptr || enqueue_read == nullptr ||
+            enqueue_kernel == nullptr || finish == nullptr || get_event_profiling_info == nullptr ||
+            get_kernel_work_group_info == nullptr || release_kernel == nullptr ||
+            release_program == nullptr || release_mem_object == nullptr ||
+            release_event == nullptr || release_command_queue == nullptr ||
+            release_context == nullptr) {
             return false;
         }
 
@@ -416,14 +423,14 @@ struct OpenCLRuntime {
 
         for (cl_platform_id candidate_platform : platforms) {
             cl_uint device_count = 0;
-            if (get_device_ids(candidate_platform, CL_DEVICE_TYPE_GPU, 0,
-                               nullptr, &device_count) != CL_SUCCESS_VALUE ||
+            if (get_device_ids(candidate_platform, CL_DEVICE_TYPE_GPU, 0, nullptr, &device_count) !=
+                    CL_SUCCESS_VALUE ||
                 device_count == 0) {
                 continue;
             }
             std::vector<cl_device_id> devices(device_count);
-            if (get_device_ids(candidate_platform, CL_DEVICE_TYPE_GPU,
-                               device_count, devices.data(), nullptr) != CL_SUCCESS_VALUE) {
+            if (get_device_ids(candidate_platform, CL_DEVICE_TYPE_GPU, device_count, devices.data(),
+                               nullptr) != CL_SUCCESS_VALUE) {
                 continue;
             }
             platform = candidate_platform;
@@ -436,9 +443,7 @@ struct OpenCLRuntime {
 
         cl_context_properties properties[] = {
             static_cast<cl_context_properties>(CL_CONTEXT_PLATFORM),
-            reinterpret_cast<cl_context_properties>(platform),
-            0
-        };
+            reinterpret_cast<cl_context_properties>(platform), 0};
         cl_int error = CL_SUCCESS_VALUE;
         context.handle = create_context(properties, 1, &device, nullptr, nullptr, &error);
         if (error != CL_SUCCESS_VALUE || context.handle == nullptr) {
@@ -448,8 +453,8 @@ struct OpenCLRuntime {
         }
         context.release = release_context;
 
-        queue.handle = create_command_queue(context.handle, device,
-                                            CL_QUEUE_PROFILING_ENABLE, &error);
+        queue.handle =
+            create_command_queue(context.handle, device, CL_QUEUE_PROFILING_ENABLE, &error);
         if (error != CL_SUCCESS_VALUE || queue.handle == nullptr) {
             platform = nullptr;
             device = nullptr;
@@ -457,21 +462,22 @@ struct OpenCLRuntime {
         }
         queue.release = release_command_queue;
         initialization_ms = std::chrono::duration<double, std::milli>(
-            std::chrono::steady_clock::now() - initialization_start).count();
+                                std::chrono::steady_clock::now() - initialization_start)
+                                .count();
         return true;
 #endif
     }
 
     std::string build_log(cl_program program) const {
         size_t log_size = 0;
-        if (get_program_build_info(program, device, CL_PROGRAM_BUILD_LOG,
-                                   0, nullptr, &log_size) != CL_SUCCESS_VALUE ||
+        if (get_program_build_info(program, device, CL_PROGRAM_BUILD_LOG, 0, nullptr, &log_size) !=
+                CL_SUCCESS_VALUE ||
             log_size == 0) {
             return "OpenCL compiler did not provide a build log";
         }
         std::string log(log_size, '\0');
-        if (get_program_build_info(program, device, CL_PROGRAM_BUILD_LOG,
-                                   log_size, log.data(), nullptr) != CL_SUCCESS_VALUE) {
+        if (get_program_build_info(program, device, CL_PROGRAM_BUILD_LOG, log_size, log.data(),
+                                   nullptr) != CL_SUCCESS_VALUE) {
             return "Unable to retrieve the OpenCL compiler build log";
         }
         if (!log.empty() && log.back() == '\0') {
@@ -503,16 +509,15 @@ struct OpenCLRuntime {
         const size_t source_size = sizeof(naive_source) - 1;
         const auto build_start = std::chrono::steady_clock::now();
         cl_int error = CL_SUCCESS_VALUE;
-        cl_program program = create_program(
-            context.handle, 1, &source, &source_size, &error);
+        cl_program program = create_program(context.handle, 1, &source, &source_size, &error);
         if (error != CL_SUCCESS_VALUE || program == nullptr) {
             throw std::runtime_error("Unable to create OpenCL naive matrix program");
         }
         naive_program.reset(program, release_program);
         error = build_program(program, 1, &device, nullptr, nullptr, nullptr);
         if (error != CL_SUCCESS_VALUE) {
-            throw std::runtime_error(
-                "OpenCL naive matrix program build failed:\n" + build_log(program));
+            throw std::runtime_error("OpenCL naive matrix program build failed:\n" +
+                                     build_log(program));
         }
         cl_kernel kernel = create_kernel(program, "matmul_naive", &error);
         if (error != CL_SUCCESS_VALUE || kernel == nullptr) {
@@ -520,7 +525,8 @@ struct OpenCLRuntime {
         }
         naive_kernel.reset(kernel, release_kernel);
         naive_program_build_ms = std::chrono::duration<double, std::milli>(
-            std::chrono::steady_clock::now() - build_start).count();
+                                     std::chrono::steady_clock::now() - build_start)
+                                     .count();
         return naive_program_build_ms;
     }
 
@@ -568,8 +574,7 @@ struct OpenCLRuntime {
         const size_t source_size = sizeof(tiled_source) - 1;
         const auto build_start = std::chrono::steady_clock::now();
         cl_int error = CL_SUCCESS_VALUE;
-        cl_program program = create_program(
-            context.handle, 1, &source, &source_size, &error);
+        cl_program program = create_program(context.handle, 1, &source, &source_size, &error);
         if (error != CL_SUCCESS_VALUE || program == nullptr) {
             throw std::runtime_error("Unable to create OpenCL tiled matrix program");
         }
@@ -578,8 +583,8 @@ struct OpenCLRuntime {
         bundle.program.reset(program, release_program);
         error = build_program(program, 1, &device, build_options.c_str(), nullptr, nullptr);
         if (error != CL_SUCCESS_VALUE) {
-            throw std::runtime_error(
-                "OpenCL tiled matrix program build failed:\n" + build_log(program));
+            throw std::runtime_error("OpenCL tiled matrix program build failed:\n" +
+                                     build_log(program));
         }
         cl_kernel kernel = create_kernel(program, "matmul_tiled", &error);
         if (error != CL_SUCCESS_VALUE || kernel == nullptr) {
@@ -588,25 +593,24 @@ struct OpenCLRuntime {
         bundle.kernel.reset(kernel, release_kernel);
         bundle.limits = kernel_limits(kernel);
         bundle.build_milliseconds = std::chrono::duration<double, std::milli>(
-            std::chrono::steady_clock::now() - build_start).count();
+                                        std::chrono::steady_clock::now() - build_start)
+                                        .count();
         const auto inserted = tiled_kernels.emplace(tile_size, std::move(bundle));
         return inserted.first->second;
     }
 
     OpenCLKernelLimits kernel_limits(cl_kernel kernel) const {
         OpenCLKernelLimits limits;
-        if (get_kernel_work_group_info(
-                kernel, device, CL_KERNEL_WORK_GROUP_SIZE,
-                sizeof(limits.max_work_group_size),
-                &limits.max_work_group_size, nullptr) != CL_SUCCESS_VALUE ||
-            get_kernel_work_group_info(
-                kernel, device, CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE,
-                sizeof(limits.preferred_work_group_size_multiple),
-                &limits.preferred_work_group_size_multiple, nullptr) != CL_SUCCESS_VALUE ||
-            get_kernel_work_group_info(
-                kernel, device, CL_KERNEL_LOCAL_MEM_SIZE,
-                sizeof(limits.local_memory_bytes),
-                &limits.local_memory_bytes, nullptr) != CL_SUCCESS_VALUE) {
+        if (get_kernel_work_group_info(kernel, device, CL_KERNEL_WORK_GROUP_SIZE,
+                                       sizeof(limits.max_work_group_size),
+                                       &limits.max_work_group_size, nullptr) != CL_SUCCESS_VALUE ||
+            get_kernel_work_group_info(kernel, device, CL_KERNEL_PREFERRED_WORK_GROUP_SIZE_MULTIPLE,
+                                       sizeof(limits.preferred_work_group_size_multiple),
+                                       &limits.preferred_work_group_size_multiple,
+                                       nullptr) != CL_SUCCESS_VALUE ||
+            get_kernel_work_group_info(kernel, device, CL_KERNEL_LOCAL_MEM_SIZE,
+                                       sizeof(limits.local_memory_bytes),
+                                       &limits.local_memory_bytes, nullptr) != CL_SUCCESS_VALUE) {
             throw std::runtime_error("Unable to query OpenCL kernel workgroup limits");
         }
         return limits;
@@ -622,10 +626,12 @@ struct OpenCLRuntime {
             if (error || !program.handle)
                 throw std::runtime_error("Cannot create OpenCL workload program");
             if (build_program(program.handle, 1, &device, nullptr, nullptr, nullptr))
-                throw std::runtime_error("OpenCL workload build failed: " + build_log(program.handle));
+                throw std::runtime_error("OpenCL workload build failed: " +
+                                         build_log(program.handle));
             workload_program = std::move(program);
-            workload_build_ms = std::chrono::duration<double, std::milli>(
-                std::chrono::steady_clock::now() - start).count();
+            workload_build_ms =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
+                    .count();
         }
         auto& kernel = workload_kernels[name];
         if (!kernel.handle) {
@@ -636,17 +642,15 @@ struct OpenCLRuntime {
         return kernel.handle;
     }
 
-    cl_mem ensure_buffer(OwnedObject& buffer, size_t& capacity,
-                         cl_ulong flags, size_t size_bytes) {
+    cl_mem ensure_buffer(OwnedObject& buffer, size_t& capacity, cl_ulong flags, size_t size_bytes) {
         if (buffer.handle != nullptr && capacity >= size_bytes) {
             return buffer.handle;
         }
         cl_int error = CL_SUCCESS_VALUE;
         cl_mem created = create_buffer(context.handle, flags, size_bytes, nullptr, &error);
         if (error != CL_SUCCESS_VALUE || created == nullptr) {
-            throw std::runtime_error(
-                "Unable to allocate OpenCL buffer (error " +
-                std::to_string(error) + ")");
+            throw std::runtime_error("Unable to allocate OpenCL buffer (error " +
+                                     std::to_string(error) + ")");
         }
         buffer.reset(created, release_mem_object);
         capacity = size_bytes;
@@ -665,22 +669,21 @@ struct OpenCLRuntime {
         value.device_vendor = query_device_string(get_device_info, device, CL_DEVICE_VENDOR);
         value.device_version = query_device_string(get_device_info, device, CL_DEVICE_VERSION);
         value.driver_version = query_device_string(get_device_info, device, CL_DRIVER_VERSION);
-        value.compute_units = query_scalar(get_device_info, device,
-                                           CL_DEVICE_MAX_COMPUTE_UNITS, cl_uint{0});
-        value.global_memory_bytes = query_scalar(get_device_info, device,
-                                                 CL_DEVICE_GLOBAL_MEM_SIZE, cl_ulong{0});
-        value.max_alloc_bytes = query_scalar(get_device_info, device,
-                                             CL_DEVICE_MAX_MEM_ALLOC_SIZE, cl_ulong{0});
-        value.local_memory_bytes = query_scalar(get_device_info, device,
-                                                CL_DEVICE_LOCAL_MEM_SIZE, cl_ulong{0});
-        value.max_work_group_size = query_scalar(get_device_info, device,
-                                                 CL_DEVICE_MAX_WORK_GROUP_SIZE, size_t{0});
-        const cl_uint dimensions = query_scalar(
-            get_device_info, device, CL_DEVICE_MAX_WORK_ITEM_DIMENSIONS, cl_uint{0});
+        value.compute_units =
+            query_scalar(get_device_info, device, CL_DEVICE_MAX_COMPUTE_UNITS, cl_uint{0});
+        value.global_memory_bytes =
+            query_scalar(get_device_info, device, CL_DEVICE_GLOBAL_MEM_SIZE, cl_ulong{0});
+        value.max_alloc_bytes =
+            query_scalar(get_device_info, device, CL_DEVICE_MAX_MEM_ALLOC_SIZE, cl_ulong{0});
+        value.local_memory_bytes =
+            query_scalar(get_device_info, device, CL_DEVICE_LOCAL_MEM_SIZE, cl_ulong{0});
+        value.max_work_group_size =
+            query_scalar(get_device_info, device, CL_DEVICE_MAX_WORK_GROUP_SIZE, size_t{0});
+        const cl_uint dimensions =
+            query_scalar(get_device_info, device, CL_DEVICE_MAX_WORK_ITEM_DIMENSIONS, cl_uint{0});
         value.max_work_item_sizes.resize(dimensions);
         if (dimensions != 0 &&
-            get_device_info(device, CL_DEVICE_MAX_WORK_ITEM_SIZES,
-                            dimensions * sizeof(size_t),
+            get_device_info(device, CL_DEVICE_MAX_WORK_ITEM_SIZES, dimensions * sizeof(size_t),
                             value.max_work_item_sizes.data(), nullptr) != CL_SUCCESS_VALUE) {
             value.max_work_item_sizes.clear();
         }
@@ -690,10 +693,10 @@ struct OpenCLRuntime {
     double event_ms(cl_event event) const {
         cl_ulong start = 0;
         cl_ulong finish_ns = 0;
-        if (get_event_profiling_info(event, CL_PROFILING_COMMAND_START,
-                                     sizeof(start), &start, nullptr) != CL_SUCCESS_VALUE ||
-            get_event_profiling_info(event, CL_PROFILING_COMMAND_END,
-                                     sizeof(finish_ns), &finish_ns, nullptr) != CL_SUCCESS_VALUE) {
+        if (get_event_profiling_info(event, CL_PROFILING_COMMAND_START, sizeof(start), &start,
+                                     nullptr) != CL_SUCCESS_VALUE ||
+            get_event_profiling_info(event, CL_PROFILING_COMMAND_END, sizeof(finish_ns), &finish_ns,
+                                     nullptr) != CL_SUCCESS_VALUE) {
             throw std::runtime_error("Unable to query OpenCL event profiling timestamps");
         }
         if (finish_ns < start) {
@@ -720,27 +723,23 @@ OpenCLKernelLimits query_tiled_limits(OpenCLRuntime& backend, size_t tile_size) 
 
     const OpenCLDeviceInfo device = backend.info();
     const size_t work_items = tile_size * tile_size;
-    if (device.max_work_item_sizes.size() < 2 ||
-        tile_size > device.max_work_item_sizes[0] ||
+    if (device.max_work_item_sizes.size() < 2 || tile_size > device.max_work_item_sizes[0] ||
         tile_size > device.max_work_item_sizes[1]) {
         throw std::invalid_argument(
             "OpenCL tile size exceeds a per-dimension device work-item limit");
     }
     if (work_items > device.max_work_group_size) {
-        throw std::invalid_argument(
-            "OpenCL tile size exceeds the device workgroup limit");
+        throw std::invalid_argument("OpenCL tile size exceeds the device workgroup limit");
     }
     const std::uint64_t required_local_bytes =
         static_cast<std::uint64_t>(work_items) * 2U * sizeof(float);
     if (required_local_bytes > device.local_memory_bytes) {
-        throw std::invalid_argument(
-            "OpenCL tile size exceeds available device local memory");
+        throw std::invalid_argument("OpenCL tile size exceeds available device local memory");
     }
 
     TiledKernelBundle& kernel = backend.tiled_kernel(tile_size);
     if (work_items > kernel.limits.max_work_group_size) {
-        throw std::invalid_argument(
-            "OpenCL tile size exceeds the compiled kernel workgroup limit");
+        throw std::invalid_argument("OpenCL tile size exceeds the compiled kernel workgroup limit");
     }
     kernel.limits.required_local_memory_bytes = required_local_bytes;
     kernel.limits.program_build_milliseconds = kernel.build_milliseconds;
@@ -776,8 +775,7 @@ std::vector<OpenCLDeviceInfo> enumerate_opencl_devices() {
     return {runtime().info()};
 }
 
-OpenCLBackend::OpenCLBackend()
-    : implementation_(new Implementation()) {}
+OpenCLBackend::OpenCLBackend() : implementation_(new Implementation()) {}
 
 OpenCLBackend::~OpenCLBackend() {
     delete implementation_;
@@ -831,8 +829,8 @@ OpenCLKernelLimits OpenCLBackend::tiled_kernel_limits(std::size_t tile_size) {
     return query_tiled_limits(backend, tile_size);
 }
 
-OpenCLVectorAddResult OpenCLBackend::vector_add(
-    const std::vector<float>& lhs, const std::vector<float>& rhs) {
+OpenCLVectorAddResult OpenCLBackend::vector_add(const std::vector<float>& lhs,
+                                                const std::vector<float>& rhs) {
     if (!available()) {
         throw std::runtime_error("OpenCL GPU backend is unavailable");
     }
@@ -979,8 +977,8 @@ OpenCLBackend::execute(Shape shape, const std::vector<float>& a, const std::vect
     return {std::move(result), timing};
 }
 
-std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
-    const cpu::Matrix& lhs, const cpu::Matrix& rhs, bool reuse_buffers) {
+std::pair<cpu::Matrix, OpenCLTiming>
+OpenCLBackend::multiply_naive(const cpu::Matrix& lhs, const cpu::Matrix& rhs, bool reuse_buffers) {
     if (!available()) {
         throw std::runtime_error("OpenCL GPU backend is unavailable");
     }
@@ -1032,9 +1030,8 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
     size_t& rhs_capacity = reuse_buffers ? backend.rhs_buffer_capacity : rhs_temporary_capacity;
     size_t& result_capacity =
         reuse_buffers ? backend.result_buffer_capacity : result_temporary_capacity;
-    const bool buffers_were_reused =
-        reuse_buffers && lhs_capacity >= lhs_bytes && rhs_capacity >= rhs_bytes &&
-        result_capacity >= result_bytes;
+    const bool buffers_were_reused = reuse_buffers && lhs_capacity >= lhs_bytes &&
+                                     rhs_capacity >= rhs_bytes && result_capacity >= result_bytes;
     const cl_mem lhs_buffer =
         backend.ensure_buffer(lhs_storage, lhs_capacity, CL_MEM_READ_ONLY, lhs_bytes);
     const cl_mem rhs_buffer =
@@ -1045,43 +1042,40 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
     const cl_uint rows = static_cast<cl_uint>(lhs.rows());
     const cl_uint inner = static_cast<cl_uint>(lhs.cols());
     const cl_uint cols = static_cast<cl_uint>(rhs.cols());
-    if (backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               0, sizeof(cl_mem), &lhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               1, sizeof(cl_mem), &rhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               2, sizeof(cl_mem), &result_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               3, sizeof(cl_uint), &rows) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               4, sizeof(cl_uint), &inner) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle),
-                               5, sizeof(cl_uint), &cols) != CL_SUCCESS_VALUE) {
+    if (backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 0,
+                               sizeof(cl_mem), &lhs_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 1,
+                               sizeof(cl_mem), &rhs_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 2,
+                               sizeof(cl_mem), &result_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 3,
+                               sizeof(cl_uint), &rows) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 4,
+                               sizeof(cl_uint), &inner) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(backend.naive_kernel.handle), 5,
+                               sizeof(cl_uint), &cols) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to configure OpenCL matrix kernel arguments");
     }
 
     EventHandle write_lhs;
-    if (backend.enqueue_write(backend.queue.handle, lhs_buffer, CL_TRUE,
-                              0, lhs_bytes, lhs.data(), 0, nullptr,
-                              &write_lhs.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_write(backend.queue.handle, lhs_buffer, CL_TRUE, 0, lhs_bytes, lhs.data(),
+                              0, nullptr, &write_lhs.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL matrix left transfer");
     }
     write_lhs.release = backend.release_event;
 
     EventHandle write_rhs;
-    if (backend.enqueue_write(backend.queue.handle, rhs_buffer, CL_TRUE,
-                              0, rhs_bytes, rhs.data(), 0, nullptr,
-                              &write_rhs.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_write(backend.queue.handle, rhs_buffer, CL_TRUE, 0, rhs_bytes, rhs.data(),
+                              0, nullptr, &write_rhs.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL matrix right transfer");
     }
     write_rhs.release = backend.release_event;
 
     size_t global_size[2] = {rhs.cols(), lhs.rows()};
     EventHandle kernel_event;
-    if (backend.enqueue_kernel(backend.queue.handle,
-                               static_cast<cl_kernel>(backend.naive_kernel.handle), 2, nullptr,
-                               global_size, nullptr, 0, nullptr,
-                               &kernel_event.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_kernel(
+            backend.queue.handle, static_cast<cl_kernel>(backend.naive_kernel.handle), 2, nullptr,
+            global_size, nullptr, 0, nullptr, &kernel_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL matrix kernel");
     }
     kernel_event.release = backend.release_event;
@@ -1090,9 +1084,8 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
     }
 
     EventHandle read_event;
-    if (backend.enqueue_read(backend.queue.handle, result_buffer, CL_TRUE,
-                             0, result_bytes, output.data(), 0, nullptr,
-                             &read_event.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_read(backend.queue.handle, result_buffer, CL_TRUE, 0, result_bytes,
+                             output.data(), 0, nullptr, &read_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL matrix result transfer");
     }
     read_event.release = backend.release_event;
@@ -1115,15 +1108,15 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
     return {std::move(output), timing};
 }
 
-std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
-    const cpu::Matrix& lhs, const cpu::Matrix& rhs,
-    std::size_t tile_size, bool reuse_buffers) {
+std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(const cpu::Matrix& lhs,
+                                                                   const cpu::Matrix& rhs,
+                                                                   std::size_t tile_size,
+                                                                   bool reuse_buffers) {
     if (!available()) {
         throw std::runtime_error("OpenCL GPU backend is unavailable");
     }
     if (lhs.cols() != rhs.rows()) {
-        throw std::invalid_argument(
-            "OpenCL matrix multiplication requires lhs.cols == rhs.rows");
+        throw std::invalid_argument("OpenCL matrix multiplication requires lhs.cols == rhs.rows");
     }
     if (lhs.rows() == 0 || rhs.cols() == 0) {
         return {cpu::Matrix(lhs.rows(), rhs.cols()), OpenCLTiming{}};
@@ -1136,8 +1129,7 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
         rhs.cols() > std::numeric_limits<cl_uint>::max()) {
         throw std::length_error("OpenCL matrix dimensions exceed the kernel uint range");
     }
-    if (tile_size == 0 ||
-        tile_size > std::numeric_limits<size_t>::max() / tile_size) {
+    if (tile_size == 0 || tile_size > std::numeric_limits<size_t>::max() / tile_size) {
         throw std::invalid_argument("OpenCL tile size must be a positive supported value");
     }
 
@@ -1169,9 +1161,8 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
     size_t& rhs_capacity = reuse_buffers ? backend.rhs_buffer_capacity : rhs_temporary_capacity;
     size_t& result_capacity =
         reuse_buffers ? backend.result_buffer_capacity : result_temporary_capacity;
-    const bool buffers_were_reused =
-        reuse_buffers && lhs_capacity >= lhs_bytes && rhs_capacity >= rhs_bytes &&
-        result_capacity >= result_bytes;
+    const bool buffers_were_reused = reuse_buffers && lhs_capacity >= lhs_bytes &&
+                                     rhs_capacity >= rhs_bytes && result_capacity >= result_bytes;
     const cl_mem lhs_buffer =
         backend.ensure_buffer(lhs_storage, lhs_capacity, CL_MEM_READ_ONLY, lhs_bytes);
     const cl_mem rhs_buffer =
@@ -1183,22 +1174,22 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
     const cl_uint inner = static_cast<cl_uint>(lhs.cols());
     const cl_uint cols = static_cast<cl_uint>(rhs.cols());
     const size_t tile_elements = tile_size * tile_size;
-    if (backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               0, sizeof(cl_mem), &lhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               1, sizeof(cl_mem), &rhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               2, sizeof(cl_mem), &result_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               3, sizeof(cl_uint), &rows) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               4, sizeof(cl_uint), &inner) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               5, sizeof(cl_uint), &cols) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               6, tile_elements * sizeof(float), nullptr) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle),
-                               7, tile_elements * sizeof(float), nullptr) != CL_SUCCESS_VALUE) {
+    if (backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 0, sizeof(cl_mem),
+                               &lhs_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 1, sizeof(cl_mem),
+                               &rhs_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 2, sizeof(cl_mem),
+                               &result_buffer) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 3, sizeof(cl_uint),
+                               &rows) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 4, sizeof(cl_uint),
+                               &inner) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 5, sizeof(cl_uint),
+                               &cols) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 6,
+                               tile_elements * sizeof(float), nullptr) != CL_SUCCESS_VALUE ||
+        backend.set_kernel_arg(static_cast<cl_kernel>(tiled.kernel.handle), 7,
+                               tile_elements * sizeof(float), nullptr) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to configure OpenCL tiled matrix kernel arguments");
     }
     tiled.limits = backend.kernel_limits(static_cast<cl_kernel>(tiled.kernel.handle));
@@ -1207,29 +1198,25 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
     tiled.limits.program_build_milliseconds = tiled.build_milliseconds;
 
     EventHandle write_lhs;
-    if (backend.enqueue_write(backend.queue.handle, lhs_buffer, CL_TRUE,
-                              0, lhs_bytes, lhs.data(), 0, nullptr,
-                              &write_lhs.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_write(backend.queue.handle, lhs_buffer, CL_TRUE, 0, lhs_bytes, lhs.data(),
+                              0, nullptr, &write_lhs.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL tiled matrix left transfer");
     }
     write_lhs.release = backend.release_event;
 
     EventHandle write_rhs;
-    if (backend.enqueue_write(backend.queue.handle, rhs_buffer, CL_TRUE,
-                              0, rhs_bytes, rhs.data(), 0, nullptr,
-                              &write_rhs.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_write(backend.queue.handle, rhs_buffer, CL_TRUE, 0, rhs_bytes, rhs.data(),
+                              0, nullptr, &write_rhs.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL tiled matrix right transfer");
     }
     write_rhs.release = backend.release_event;
 
-    const size_t global_size[2] = {
-        ((rhs.cols() + tile_size - 1) / tile_size) * tile_size,
-        ((lhs.rows() + tile_size - 1) / tile_size) * tile_size};
+    const size_t global_size[2] = {((rhs.cols() + tile_size - 1) / tile_size) * tile_size,
+                                   ((lhs.rows() + tile_size - 1) / tile_size) * tile_size};
     const size_t local_size[2] = {tile_size, tile_size};
     EventHandle kernel_event;
-    if (backend.enqueue_kernel(backend.queue.handle,
-                               static_cast<cl_kernel>(tiled.kernel.handle), 2, nullptr,
-                               global_size, local_size, 0, nullptr,
+    if (backend.enqueue_kernel(backend.queue.handle, static_cast<cl_kernel>(tiled.kernel.handle), 2,
+                               nullptr, global_size, local_size, 0, nullptr,
                                &kernel_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL tiled matrix kernel");
     }
@@ -1239,9 +1226,8 @@ std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_tiled(
     }
 
     EventHandle read_event;
-    if (backend.enqueue_read(backend.queue.handle, result_buffer, CL_TRUE,
-                             0, result_bytes, output.data(), 0, nullptr,
-                             &read_event.handle) != CL_SUCCESS_VALUE) {
+    if (backend.enqueue_read(backend.queue.handle, result_buffer, CL_TRUE, 0, result_bytes,
+                             output.data(), 0, nullptr, &read_event.handle) != CL_SUCCESS_VALUE) {
         throw std::runtime_error("Unable to enqueue OpenCL tiled matrix result transfer");
     }
     read_event.release = backend.release_event;

@@ -11,8 +11,7 @@ namespace gpuforge::benchmark {
 namespace {
 
 bool is_opencl_algorithm(Algorithm algorithm) {
-    return algorithm == Algorithm::opencl ||
-           algorithm == Algorithm::opencl_tiled;
+    return algorithm == Algorithm::opencl || algorithm == Algorithm::opencl_tiled;
 }
 
 void prepare_output_path(const std::filesystem::path& path) {
@@ -82,8 +81,7 @@ void write_json_number(std::ostream& output, double value) {
 }
 
 void write_json_statistics(std::ostream& output, const SummaryStatistics& statistics) {
-    output << "{\"sample_count\":" << statistics.sample_count
-           << ",\"minimum_ms\":";
+    output << "{\"sample_count\":" << statistics.sample_count << ",\"minimum_ms\":";
     write_json_number(output, statistics.minimum);
     output << ",\"maximum_ms\":";
     write_json_number(output, statistics.maximum);
@@ -96,13 +94,11 @@ void write_json_statistics(std::ostream& output, const SummaryStatistics& statis
     output << '}';
 }
 
-void write_json_validation_values(std::ostream& output,
-                                  const ValidationResult& validation,
+void write_json_validation_values(std::ostream& output, const ValidationResult& validation,
                                   bool validation_performed) {
     output << "{\"status\":";
-    write_json_string(output, validation_performed
-                                  ? (validation.passed ? "passed" : "failed")
-                                  : "not_run");
+    write_json_string(output,
+                      validation_performed ? (validation.passed ? "passed" : "failed") : "not_run");
     output << ",\"dimensions_match\":";
     output << (validation_performed && validation.dimensions_match ? "true" : "false");
     output << ",\"contains_non_finite\":";
@@ -144,12 +140,10 @@ void write_json_validation_values(std::ostream& output,
 }
 
 void write_json_validation(std::ostream& output, const BenchmarkResult& result) {
-    write_json_validation_values(output, result.validation,
-                                 result.validation_performed);
+    write_json_validation_values(output, result.validation, result.validation_performed);
 }
 
-void write_json_gpu_configuration(std::ostream& output,
-                                  const BenchmarkResult& result) {
+void write_json_gpu_configuration(std::ostream& output, const BenchmarkResult& result) {
     if (!is_opencl_algorithm(result.algorithm) || !result.available) {
         output << "null";
         return;
@@ -167,8 +161,7 @@ void write_json_gpu_configuration(std::ostream& output,
     output << ",\"global_memory_bytes\":" << device.global_memory_bytes
            << ",\"maximum_allocation_bytes\":" << device.max_alloc_bytes
            << ",\"local_memory_bytes\":" << device.local_memory_bytes
-           << ",\"device_max_work_group_size\":"
-           << device.max_work_group_size
+           << ",\"device_max_work_group_size\":" << device.max_work_group_size
            << ",\"device_max_work_item_sizes\":[";
     for (std::size_t index = 0; index < device.max_work_item_sizes.size(); ++index) {
         if (index != 0) {
@@ -176,21 +169,16 @@ void write_json_gpu_configuration(std::ostream& output,
         }
         output << device.max_work_item_sizes[index];
     }
-    output << "],\"tile_size\":" << result.gpu_tile_size
-           << ",\"global_work_size\":[" << result.gpu_global_work_rows << ','
-           << result.gpu_global_work_cols << ']'
+    output << "],\"tile_size\":" << result.gpu_tile_size << ",\"global_work_size\":["
+           << result.gpu_global_work_rows << ',' << result.gpu_global_work_cols << ']'
            << ",\"local_work_size\":[" << result.gpu_local_work_rows << ','
            << result.gpu_local_work_cols << ']'
-           << ",\"kernel_max_work_group_size\":"
-           << limits.max_work_group_size
+           << ",\"kernel_max_work_group_size\":" << limits.max_work_group_size
            << ",\"kernel_preferred_work_group_size_multiple\":"
            << limits.preferred_work_group_size_multiple
-           << ",\"kernel_local_memory_bytes\":"
-           << limits.local_memory_bytes
-           << ",\"required_local_memory_bytes\":"
-           << limits.required_local_memory_bytes
-           << ",\"buffers_reused\":"
-           << (result.gpu_buffers_reused ? "true" : "false")
+           << ",\"kernel_local_memory_bytes\":" << limits.local_memory_bytes
+           << ",\"required_local_memory_bytes\":" << limits.required_local_memory_bytes
+           << ",\"buffers_reused\":" << (result.gpu_buffers_reused ? "true" : "false")
            << ",\"program_build_ms\":";
     write_json_number(output, result.gpu_program_build_milliseconds);
     output << ",\"tuning_ms\":";
@@ -251,11 +239,10 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
     const BenchmarkOptions& options = report.options;
     const bool includes_opencl = std::any_of(
         report.results.begin(), report.results.end(),
-        [](const BenchmarkResult& result) {
-            return is_opencl_algorithm(result.algorithm);
-        });
+        [](const BenchmarkResult& result) { return is_opencl_algorithm(result.algorithm); });
 
-    output << "{\n  \"schema_version\": " << (options.workload == Workload::matmul ? 3 : 4) << ",\n  \"metadata\": {\n"
+    output << "{\n  \"schema_version\": " << (options.workload == Workload::matmul ? 3 : 4)
+           << ",\n  \"metadata\": {\n"
            << "    \"timestamp_utc\": ";
     write_json_string(output, metadata.timestamp_utc);
     output << ",\n    \"gpuforge_version\": ";
@@ -293,8 +280,8 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
            << "    \"seed\": " << options.seed << ",\n"
            << "    \"tune_opencl_workgroup\": "
            << (options.tune_opencl_workgroup ? "true" : "false") << ",\n"
-           << "    \"reuse_opencl_buffers\": "
-           << (options.reuse_opencl_buffers ? "true" : "false") << ",\n"
+           << "    \"reuse_opencl_buffers\": " << (options.reuse_opencl_buffers ? "true" : "false")
+           << ",\n"
            << "    \"absolute_tolerance\": ";
     write_json_number(output, options.tolerances.absolute);
     output << ",\n    \"relative_tolerance\": ";
@@ -303,8 +290,7 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
 
     for (std::size_t index = 0; index < report.results.size(); ++index) {
         const BenchmarkResult& result = report.results[index];
-        output << (index == 0 ? "\n" : ",\n")
-               << "    {\"algorithm\": ";
+        output << (index == 0 ? "\n" : ",\n") << "    {\"algorithm\": ";
         write_json_string(output, algorithm_name(result.algorithm));
         output << ", \"execution_mode\": ";
         write_json_string(output, algorithm_execution_mode(result.algorithm));
@@ -353,11 +339,15 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
         const bool valid = result.performance_measured && result.validation.passed;
         if (options.workload != Workload::matmul) {
             output << ", \"million_items_per_second\":";
-            if (valid) write_json_number(output, result.million_items_per_second);
-            else output << "null";
+            if (valid)
+                write_json_number(output, result.million_items_per_second);
+            else
+                output << "null";
             output << ", \"effective_gb_per_second\":";
-            if (valid) write_json_number(output, result.effective_gb_per_second);
-            else output << "null";
+            if (valid)
+                write_json_number(output, result.effective_gb_per_second);
+            else
+                output << "null";
         }
         output << ", \"gflops\":";
         if (valid && result.has_flops) {
@@ -396,30 +386,29 @@ void write_json(const BenchmarkReport& report, const std::filesystem::path& path
 
 void write_csv(const BenchmarkReport& report, const std::filesystem::path& path) {
     std::ofstream output = open_output(path);
-    output
-        << "schema_version,timestamp_utc,gpuforge_version,git_commit,operating_system,"
-           "cpu_model,logical_cpu_count,compiler,compiler_version,build_configuration,"
-           "workload,backend,algorithm,execution_mode,available,unavailable_reason,"
-           "rows,inner,cols,thread_count,tile_size,warmup_iterations,repetitions,seed,"
-           "absolute_tolerance,relative_tolerance,initialization_ms,"
-           "computation_sample_count,computation_minimum_ms,computation_maximum_ms,"
-           "computation_mean_ms,computation_median_ms,computation_standard_deviation_ms,"
-           "end_to_end_mean_ms,opencl_host_to_device_mean_ms,opencl_kernel_mean_ms,"
-           "opencl_device_to_host_mean_ms,gflops,speedup,validation_status,dimensions_match,"
-           "contains_non_finite,elements_compared,maximum_absolute_error,"
-           "mean_absolute_error,mean_squared_error,root_mean_squared_error,"
-           "maximum_relative_error,validation_message,"
-           "gpu_reference_validation_status,opencl_operation_end_to_end_mean_ms,"
-           "tune_opencl_workgroup,reuse_opencl_buffers,gpu_device_name,gpu_device_vendor,"
-           "gpu_device_version,gpu_driver_version,gpu_global_memory_bytes,"
-           "gpu_max_allocation_bytes,gpu_device_local_memory_bytes,"
-           "gpu_device_max_work_group_size,gpu_max_work_item_sizes,gpu_tile_size,"
-           "gpu_global_work_rows,gpu_global_work_cols,gpu_local_work_rows,"
-           "gpu_local_work_cols,gpu_kernel_max_work_group_size,"
-           "gpu_kernel_preferred_work_group_size_multiple,gpu_kernel_local_memory_bytes,"
-           "gpu_required_local_memory_bytes,gpu_program_build_ms,tuning_ms,"
-           "gpu_buffers_reused,gpu_kernel_speedup,gpu_end_to_end_speedup,"
-           "gpu_end_to_end_speedup_vs_naive_cpu,gpu_end_to_end_speedup_vs_fastest_cpu";
+    output << "schema_version,timestamp_utc,gpuforge_version,git_commit,operating_system,"
+              "cpu_model,logical_cpu_count,compiler,compiler_version,build_configuration,"
+              "workload,backend,algorithm,execution_mode,available,unavailable_reason,"
+              "rows,inner,cols,thread_count,tile_size,warmup_iterations,repetitions,seed,"
+              "absolute_tolerance,relative_tolerance,initialization_ms,"
+              "computation_sample_count,computation_minimum_ms,computation_maximum_ms,"
+              "computation_mean_ms,computation_median_ms,computation_standard_deviation_ms,"
+              "end_to_end_mean_ms,opencl_host_to_device_mean_ms,opencl_kernel_mean_ms,"
+              "opencl_device_to_host_mean_ms,gflops,speedup,validation_status,dimensions_match,"
+              "contains_non_finite,elements_compared,maximum_absolute_error,"
+              "mean_absolute_error,mean_squared_error,root_mean_squared_error,"
+              "maximum_relative_error,validation_message,"
+              "gpu_reference_validation_status,opencl_operation_end_to_end_mean_ms,"
+              "tune_opencl_workgroup,reuse_opencl_buffers,gpu_device_name,gpu_device_vendor,"
+              "gpu_device_version,gpu_driver_version,gpu_global_memory_bytes,"
+              "gpu_max_allocation_bytes,gpu_device_local_memory_bytes,"
+              "gpu_device_max_work_group_size,gpu_max_work_item_sizes,gpu_tile_size,"
+              "gpu_global_work_rows,gpu_global_work_cols,gpu_local_work_rows,"
+              "gpu_local_work_cols,gpu_kernel_max_work_group_size,"
+              "gpu_kernel_preferred_work_group_size_multiple,gpu_kernel_local_memory_bytes,"
+              "gpu_required_local_memory_bytes,gpu_program_build_ms,tuning_ms,"
+              "gpu_buffers_reused,gpu_kernel_speedup,gpu_end_to_end_speedup,"
+              "gpu_end_to_end_speedup_vs_naive_cpu,gpu_end_to_end_speedup_vs_fastest_cpu";
     if (report.options.workload != Workload::matmul)
         output << ",million_items_per_second,effective_gb_per_second,end_to_end_median_ms";
     output << '\n';
@@ -454,24 +443,21 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_field(output, algorithm_execution_mode(result.algorithm));
         output << ',' << (result.available ? "true" : "false") << ',';
         write_csv_field(output, result.unavailable_reason);
-        output << ',' << options.rows << ',' << options.inner << ',' << options.cols
-               << ',' << options.thread_count << ',' << options.tile_size << ','
-               << options.warmup_iterations << ',' << options.repetitions << ','
-               << options.seed << ',' << options.tolerances.absolute << ','
-               << options.tolerances.relative << ',';
+        output << ',' << options.rows << ',' << options.inner << ',' << options.cols << ','
+               << options.thread_count << ',' << options.tile_size << ','
+               << options.warmup_iterations << ',' << options.repetitions << ',' << options.seed
+               << ',' << options.tolerances.absolute << ',' << options.tolerances.relative << ',';
         write_csv_optional_number(output, result.performance_measured,
                                   result.initialization_milliseconds);
         output << ',';
         if (result.performance_measured) {
-            output << result.computation.sample_count << ','
-                   << result.computation.minimum << ',' << result.computation.maximum
-                   << ',' << result.computation.mean << ',' << result.computation.median
-                   << ',' << result.computation.standard_deviation << ','
-                   << result.end_to_end.mean << ',';
+            output << result.computation.sample_count << ',' << result.computation.minimum << ','
+                   << result.computation.maximum << ',' << result.computation.mean << ','
+                   << result.computation.median << ',' << result.computation.standard_deviation
+                   << ',' << result.end_to_end.mean << ',';
             if (is_opencl_algorithm(result.algorithm)) {
-                output << result.opencl_host_to_device.mean << ','
-                       << result.opencl_kernel.mean << ','
-                       << result.opencl_device_to_host.mean << ',';
+                output << result.opencl_host_to_device.mean << ',' << result.opencl_kernel.mean
+                       << ',' << result.opencl_device_to_host.mean << ',';
             } else {
                 output << ",,,";
             }
@@ -486,8 +472,7 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
                                     ? (validation.passed ? "passed" : "failed")
                                     : "not_run");
         output << ','
-               << (result.validation_performed && validation.dimensions_match ? "true"
-                                                                              : "false")
+               << (result.validation_performed && validation.dimensions_match ? "true" : "false")
                << ',' << (validation.contains_non_finite ? "true" : "false") << ','
                << validation.elements_compared << ',';
         if (result.validation_performed) {
@@ -506,23 +491,18 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         output << ',';
         write_csv_field(output, validation.message);
         output << ',';
-        if (result.algorithm == Algorithm::opencl_tiled &&
-            result.validation_performed) {
-            write_csv_field(output, result.gpu_reference_validation.passed
-                                        ? "passed"
-                                        : "failed");
+        if (result.algorithm == Algorithm::opencl_tiled && result.validation_performed) {
+            write_csv_field(output, result.gpu_reference_validation.passed ? "passed" : "failed");
         }
         output << ',';
         write_csv_optional_number(
-            output, result.performance_measured &&
-                        is_opencl_algorithm(result.algorithm),
+            output, result.performance_measured && is_opencl_algorithm(result.algorithm),
             result.opencl_operation_end_to_end.mean);
-        output << ',' << (options.tune_opencl_workgroup ? "true" : "false")
-               << ',' << (options.reuse_opencl_buffers ? "true" : "false") << ',';
+        output << ',' << (options.tune_opencl_workgroup ? "true" : "false") << ','
+               << (options.reuse_opencl_buffers ? "true" : "false") << ',';
         const gpu::OpenCLDeviceInfo& device = result.gpu_device;
         const gpu::OpenCLKernelLimits& limits = result.gpu_kernel_limits;
-        const bool gpu_config_available =
-            is_opencl_algorithm(result.algorithm) && result.available;
+        const bool gpu_config_available = is_opencl_algorithm(result.algorithm) && result.available;
         write_csv_field(output, device.device_name);
         output << ',';
         write_csv_field(output, device.device_vendor);
@@ -532,18 +512,15 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_field(output, device.driver_version);
         output << ',';
         if (gpu_config_available) {
-            output << device.global_memory_bytes << ','
-                   << device.max_alloc_bytes << ','
-                   << device.local_memory_bytes << ','
-                   << device.max_work_group_size << ',';
+            output << device.global_memory_bytes << ',' << device.max_alloc_bytes << ','
+                   << device.local_memory_bytes << ',' << device.max_work_group_size << ',';
         } else {
             output << ",,,,";
         }
         std::string work_item_sizes;
         if (gpu_config_available) {
             work_item_sizes = "[";
-            for (std::size_t index = 0;
-                 index < device.max_work_item_sizes.size(); ++index) {
+            for (std::size_t index = 0; index < device.max_work_item_sizes.size(); ++index) {
                 if (index != 0) {
                     work_item_sizes += ',';
                 }
@@ -558,16 +535,12 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         }
         output << ',';
         if (gpu_config_available) {
-            output << result.gpu_global_work_rows << ','
-                   << result.gpu_global_work_cols << ','
-                   << result.gpu_local_work_rows << ','
-                   << result.gpu_local_work_cols << ','
-                   << limits.max_work_group_size << ','
-                   << limits.preferred_work_group_size_multiple << ','
-                   << limits.local_memory_bytes << ','
-                   << limits.required_local_memory_bytes << ',';
-            write_csv_optional_number(output, true,
-                                      result.gpu_program_build_milliseconds);
+            output << result.gpu_global_work_rows << ',' << result.gpu_global_work_cols << ','
+                   << result.gpu_local_work_rows << ',' << result.gpu_local_work_cols << ','
+                   << limits.max_work_group_size << ',' << limits.preferred_work_group_size_multiple
+                   << ',' << limits.local_memory_bytes << ',' << limits.required_local_memory_bytes
+                   << ',';
+            write_csv_optional_number(output, true, result.gpu_program_build_milliseconds);
             output << ',';
             write_csv_optional_number(output, true, result.tuning_milliseconds);
             output << ',' << (result.gpu_buffers_reused ? "true" : "false") << ',';
@@ -577,22 +550,20 @@ void write_csv(const BenchmarkReport& report, const std::filesystem::path& path)
         write_csv_optional_number(output, result.opencl_kernel_speedup_available,
                                   result.opencl_kernel_speedup);
         output << ',';
-        write_csv_optional_number(output,
-                                  result.opencl_end_to_end_speedup_available,
+        write_csv_optional_number(output, result.opencl_end_to_end_speedup_available,
                                   result.opencl_end_to_end_speedup);
         output << ',';
-        write_csv_optional_number(output,
-                                  result.opencl_vs_naive_cpu_speedup_available,
+        write_csv_optional_number(output, result.opencl_vs_naive_cpu_speedup_available,
                                   result.opencl_vs_naive_cpu_speedup);
         output << ',';
-        write_csv_optional_number(output,
-                                  result.opencl_vs_fastest_cpu_speedup_available,
+        write_csv_optional_number(output, result.opencl_vs_fastest_cpu_speedup_available,
                                   result.opencl_vs_fastest_cpu_speedup);
         if (options.workload != Workload::matmul) {
             if (result.performance_measured && validation.passed)
                 output << ',' << result.million_items_per_second << ','
                        << result.effective_gb_per_second << ',' << result.end_to_end.median;
-            else output << ",,,";
+            else
+                output << ",,,";
         }
         output << '\n';
     }
