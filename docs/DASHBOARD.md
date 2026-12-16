@@ -117,4 +117,4 @@ copy. Build from a Git checkout to preserve exact provenance.
 
 See [Git deployments](https://vercel.com/docs/git) and
 [system variables](https://vercel.com/docs/environment-variables/system-environment-variables).
-Account connection, live preview and public verification remain pending.
+[Production dashboard](https://gpuforge-dashboard.vercel.app/)
