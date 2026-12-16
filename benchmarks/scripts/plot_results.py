@@ -110,7 +110,10 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
     if not frames:
         raise ValueError("Provide at least one benchmark result file")
 
-    results = pd.concat(frames, ignore_index=True)
+    # Infer column types once across versions, including entirely null GPU fields.
+    results = pd.DataFrame.from_records(
+        row for frame in frames for row in frame.to_dict(orient="records")
+    )
     required = {
         "schema_version",
         "algorithm",
