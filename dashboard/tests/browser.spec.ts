@@ -109,6 +109,23 @@ test('command palette, navigation, uploads, local comparison and removal', async
   }, csv)
   await expect(page.getByText(/Superseded event/)).toBeVisible()
 })
+test('documentation and downloads reference the same immutable source revision', async ({ page }) => {
+  await page.goto('/#/docs?topic=install')
+  const link = page.getByRole('link', { name: 'DASHBOARD.md' })
+  const root = 'https://github.com/Rohit100z/GPUForge'
+  const revision = (await link.getAttribute('href'))?.split('/blob/')[1]?.split('/')[0]
+  expect(revision).toMatch(/^[a-f0-9]{40}$/)
+  const expected = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA
+  if (expected) expect(revision).toBe(expected)
+  await expect(link).toHaveAttribute('href', root + '/blob/' + revision + '/docs/DASHBOARD.md')
+  await expect(page.locator('code').last()).toContainText('git checkout ' + revision)
+  await page.goto('/#/downloads')
+  await expect(page.getByRole('link', { name: 'Original CSV and JSON reports' })).toHaveAttribute(
+    'href',
+    root + '/tree/' + revision + '/benchmarks/data',
+  )
+})
+
 test('all models and data views respond', async ({ page }) => {
   await page.goto('/#/lab')
   await ready(page)
