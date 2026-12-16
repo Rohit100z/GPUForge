@@ -36,6 +36,10 @@ venv/
 node_modules/
 dist/
 .vite/
+.vercel/
+playwright-report/
+test-results/
+coverage/
 
 # Generated benchmark data and local secrets
 benchmarks/results/*.json
