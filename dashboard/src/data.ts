@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import Papa from 'papaparse'
 
+// Avoid Zod's dynamic-code probe under the production Content Security Policy.
+z.config({ jitless: true })
+
 export const jobs = {
   matmul: 'Matrix multiplication',
   'vector-add': 'Vector addition',

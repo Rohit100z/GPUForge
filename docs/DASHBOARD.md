@@ -85,8 +85,8 @@ is a guide to code paths, independent of these models.
 
 ## Vercel handoff
 
-The production branch may lack the dashboard while the feature is in
-review. Create a project without deploying the default branch first.
+The [production dashboard](https://gpuforge-dashboard.vercel.app/) is live.
+Use these steps for a fresh deployment or branch preview.
 
 1. In a terminal run `npx vercel@latest login` with an authorized account.
    Select the intended team and run `npx vercel@latest project create gpuforge`.
@@ -101,7 +101,7 @@ review. Create a project without deploying the default branch first.
    `Rohit100z/GPUForge`. Keep production tracking `main` and enable previews
    for non-production branches. Do not promote the feature deployment.
 4. Open Deployments > Create Deployment. Enter
-   `https://github.com/Rohit100z/GPUForge/tree/feature/dashboard` as the
+   `https://github.com/Rohit100z/GPUForge/tree/develop` as the
    Git reference, confirm the branch and Preview environment and select
    Create Deployment. Verify that the build SHA matches the reviewed head.
 5. Visit the preview, refresh `/#/benchmarks?dataset=6`, check
@@ -117,4 +117,5 @@ copy. Build from a Git checkout to preserve exact provenance.
 
 See [Git deployments](https://vercel.com/docs/git) and
 [system variables](https://vercel.com/docs/environment-variables/system-environment-variables).
-[Production dashboard](https://gpuforge-dashboard.vercel.app/)
+When updating [Downloads](https://gpuforge-dashboard.vercel.app/#/downloads),
+check the archive and checksum URLs against the published release assets.

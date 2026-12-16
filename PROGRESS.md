@@ -1,15 +1,18 @@
 # GPUForge Progress
 
 ## Current phase
-Phases 8 and 9 - Dashboard and distribution
+Phase 9 complete. Phase 10 deferred. Phase 11 has not started.
 
 ## Current task
-Recover the 1.0.0 release version mismatch. Published tag changes require explicit approval.
+Close out the published v1.0.0 release and production dashboard.
 
 ## Current branch
-fix/release-version
+fix/release-downloads
 
 ## Completed tasks
+- PRs #11 and #12 integrated the version fix. The [published v1.0.0 release](https://github.com/Rohit100z/GPUForge/releases/tag/v1.0.0) and annotated tag resolve to f108cb9. Both [native archive jobs](https://github.com/Rohit100z/GPUForge/actions/runs/49795885100) passed.
+- Downloaded the Windows ZIP, Linux tar.gz and both SHA256 files anonymously. All four sizes and digests matched GitHub. Both checksums matched the named archives, which contain the expected CLI executables.
+- Verified the [live dashboard](https://gpuforge-dashboard.vercel.app/), 47-report manifest and Downloads page at f108cb9. Replaced generic artifact directions with four direct release links in 1674e0c and avoided the CSP-blocked Zod probe in a1bbe5f. The published archives retain the earlier README warning. The current source README corrects it without changing any assets.
 - Verified main CI 49791314778 on afeb1ca after PR #10. Both archive jobs in 49792147012 correctly rejected native 0.1.0 for v1.0.0. Fast-forwarded local develop and branched fix/release-version. Left the published tag unchanged.
 - Aligned CMake and dashboard manifests in 112384e. Added preflight and two regression cases in cb4e4d9. Verified the [live dashboard](https://gpuforge-dashboard.vercel.app/) and 47-report manifest.
 - Implemented paired report validation and the manifest in b1785a8 (47 pairs, 262 rows). Built nine views and six educational simulations in 825836a. Preserved raw reports and separated historical profiles from corrected results.
@@ -183,7 +186,7 @@ fix/release-version
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Review the fix into develop and then main. Obtain explicit approval for the release plan before any tag or publication action.
+- After normal review and production deployment, confirm the four direct links on the live Downloads page.
 
 ## Build status
 Node 24, strict TypeScript, lint and Vite production build passed. Largest lazy chart chunk was 398.10 kB (134.97 kB gzip). CPack made a Windows ZIP locally. Hosted jobs built Windows ZIP and Ubuntu tar.gz with SHA256 sidecars.
@@ -217,6 +220,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Closeout passed manifest validation (47 reports, 262 rows), lint, TypeScript, production build, 8 Vitest cases and 8 Playwright workflows. Verified the rendered links and README against the release API. Checked the production CSP locally at 390 px without console errors.
 Release recovery passed 11 affected MSVC tests and both tag regression cases. Preflight rejected stale 0.1.0 metadata and a mismatched tag. GPUForge-1.0.0-Windows-AMD64.zip passed SHA256, extraction, CLI version and CPU matmul, sum and Sobel smoke checks.
 Phases 8/9 passed 86/86 native Release tests on Windows, 8 Vitest cases and 7 Playwright workflows at 1440, 1280, 768 and 390 pixels. The additional source-link Playwright test passed separately after the fallback change. Verified checksum, extraction, version and CPU matmul, sum and Sobel in both hosted archives. Also validated dot product on Intel Arc from the locally extracted Windows ZIP.
 Phase 7 local Debug and Release each passed 86/86 with Intel Arc. Both disabled suites passed 78 with eight explicit skips. An explicit disabled OpenCL sum request returned 3 and exported null GPU timings. Linux Clang 18 ASan/UBSan, clang-tidy, formatting and all eight MSVC/GCC build and test jobs passed. Remote CPU smoke exports are diagnostic only.
@@ -262,7 +266,7 @@ CTest results:
 - Phase 4 production-only Release with OpenCL disabled: build succeeded and `gpuforge info` reported `OpenCL GPU: unavailable`.
 
 ## Known blockers
-- Published v1.0.0 points to afeb1ca with version 0.1.0. Rerunning that tag will build the old source. Hosted archives are temporary Actions artifacts.
+- The earlier version mismatch is resolved. Production still serves the release commit until the download-link change is deployed.
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - Hardware measurements are limited to Intel Arc on this Windows laptop. No AMD or NVIDIA hardware was tested. Combined ASan/UBSan was exercised on hosted Linux.
@@ -293,4 +297,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Check fix/release-version CI and review. Preserve the existing tag pending an explicit recovery decision.
+Review the closeout PR. Keep v1.0.0 immutable. Stop before Phase 11.

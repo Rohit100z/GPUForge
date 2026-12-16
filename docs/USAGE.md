@@ -1,5 +1,7 @@
 # Running the GPUForge archive
 
+Download the archive and matching checksum from the
+[official release](https://github.com/Rohit100z/GPUForge/releases/tag/v1.0.0).
 Check the SHA256 sidecar against the archive before extracting. On Windows
 use `Get-FileHash <archive> -Algorithm SHA256`. On Linux run
 `sha256sum -c <archive>.sha256` in the download directory.
