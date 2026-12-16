@@ -36,6 +36,12 @@ if(GPUFORGE_ENABLE_SIMD)
     )
 endif()
 
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    kernels/opencl/vector_add.cl kernels/opencl/workloads.cl)
+file(READ kernels/opencl/vector_add.cl VECTOR_ADD_SOURCE)
+file(READ kernels/opencl/workloads.cl WORKLOAD_SOURCE)
+configure_file(src/gpu/workload_source.hpp.in generated/workload_source.hpp @ONLY)
+
 add_library(gpuforge-core
     src/core/application.cpp
     src/benchmark/benchmark.cpp
@@ -50,6 +56,7 @@ add_library(gpuforge-core
 )
 
 target_include_directories(gpuforge-core
+    PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )

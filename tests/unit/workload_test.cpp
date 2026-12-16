@@ -1,4 +1,6 @@
+#include "gpuforge/benchmark/numerical_validation.hpp"
 #include "gpuforge/core/workload.hpp"
+#include "gpuforge/gpu/opencl_backend.hpp"
 #include <gtest/gtest.h>
 #include <stdexcept>
 namespace {
@@ -38,3 +40,27 @@ TEST(WorkloadCpu, RejectsInvalidLayout) {
                  std::length_error);
 }
 } // namespace
+
+TEST(WorkloadGpu, MatchesReferencesIncludingPaddedAndMultiPassReductions) {
+    using namespace gpuforge;
+    gpu::OpenCLBackend backend;
+    if (!backend.available())
+        GTEST_SKIP() << "No OpenCL GPU";
+    for (auto kind : {Workload::add, Workload::multiply, Workload::dot, Workload::sum,
+                      Workload::transpose, Workload::grayscale, Workload::blur, Workload::sobel}) {
+        for (auto n : {1u, 17u, 257u, 65539u}) {
+            Shape shape{kind, 1, n};
+            if (!shape.vector() && n != 1)
+                shape.rows = 3;
+            std::vector<float> a(shape.count() * shape.channels()), b(shape.binary() ? n : 0);
+            for (std::size_t i = 0; i < a.size(); ++i)
+                a[i] = static_cast<float>(int(i % 13) - 6) / 8;
+            for (std::size_t i = 0; i < b.size(); ++i)
+                b[i] = static_cast<float>(i % 7) / 8;
+            auto gpu = backend.execute(shape, a, b);
+            auto check = benchmark::validate_matrices(cpu::execute(shape, a, b), gpu.first, {});
+            ASSERT_TRUE(check.passed) << workload_name(kind) << " " << n << " " << check.message;
+            EXPECT_GE(gpu.second.kernel_ms, 0);
+        }
+    }
+}

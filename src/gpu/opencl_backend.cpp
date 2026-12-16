@@ -1,5 +1,7 @@
 #include "gpuforge/gpu/opencl_backend.hpp"
 
+#include "workload_source.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <limits>
@@ -38,7 +40,6 @@ constexpr cl_uint CL_TRUE = 1;
 constexpr cl_ulong CL_MEM_READ_WRITE = 1ULL << 0U;
 constexpr cl_ulong CL_MEM_WRITE_ONLY = 1ULL << 1U;
 constexpr cl_ulong CL_MEM_READ_ONLY = 1ULL << 2U;
-constexpr cl_ulong CL_MEM_COPY_HOST_PTR = 1ULL << 5U;
 constexpr cl_ulong CL_DEVICE_TYPE_GPU = 1ULL << 2U;
 constexpr cl_ulong CL_QUEUE_PROFILING_ENABLE = 1ULL << 1U;
 constexpr cl_uint CL_CONTEXT_PLATFORM = 0x1084U;
@@ -317,6 +318,9 @@ struct OpenCLRuntime {
     cl_device_id device = nullptr;
     ContextHandle context;
     QueueHandle queue;
+    OwnedObject workload_program;
+    std::map<std::string, OwnedObject> workload_kernels;
+    double workload_build_ms = 0;
     OwnedObject naive_program;
     OwnedObject naive_kernel;
     OwnedObject lhs_buffer;
@@ -638,6 +642,30 @@ struct OpenCLRuntime {
         return limits;
     }
 
+    cl_kernel workload_kernel(const char* name) {
+        cl_int error = 0;
+        if (!workload_program.handle) {
+            const auto start = std::chrono::steady_clock::now();
+            const char* source = workload_source;
+            OwnedObject program(create_program(context.handle, 1, &source, nullptr, &error),
+                                release_program);
+            if (error || !program.handle)
+                throw std::runtime_error("Cannot create OpenCL workload program");
+            if (build_program(program.handle, 1, &device, nullptr, nullptr, nullptr))
+                throw std::runtime_error("OpenCL workload build failed: " + build_log(program.handle));
+            workload_program = std::move(program);
+            workload_build_ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count();
+        }
+        auto& kernel = workload_kernels[name];
+        if (!kernel.handle) {
+            kernel.reset(create_kernel(workload_program.handle, name, &error), release_kernel);
+            if (error || !kernel.handle)
+                throw std::runtime_error(std::string("Cannot create OpenCL kernel ") + name);
+        }
+        return kernel.handle;
+    }
+
     cl_mem ensure_buffer(OwnedObject& buffer, size_t& capacity,
                          cl_ulong flags, size_t size_bytes) {
         if (buffer.handle != nullptr && capacity >= size_bytes) {
@@ -647,7 +675,7 @@ struct OpenCLRuntime {
         cl_mem created = create_buffer(context.handle, flags, size_bytes, nullptr, &error);
         if (error != CL_SUCCESS_VALUE || created == nullptr) {
             throw std::runtime_error(
-                "Unable to allocate OpenCL matrix buffer (error " +
+                "Unable to allocate OpenCL buffer (error " +
                 std::to_string(error) + ")");
         }
         buffer.reset(created, release_mem_object);
@@ -845,128 +873,140 @@ OpenCLVectorAddResult OpenCLBackend::vector_add(
         return {std::vector<float>{}, OpenCLTiming{}};
     }
 
-    OpenCLRuntime& backend = runtime();
-    const size_t size_bytes = lhs.size() * sizeof(float);
-    const auto clock_start = std::chrono::steady_clock::now();
-    cl_int error = CL_SUCCESS_VALUE;
+    auto result = execute({Workload::add, 1, lhs.size()}, lhs, rhs);
+    return {{result.first.data(), result.first.data() + lhs.size()}, result.second};
+}
 
-    cl_mem lhs_buffer = backend.create_buffer(
-        backend.context.handle,
-        CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR,
-        size_bytes, lhs.empty() ? nullptr : const_cast<float*>(lhs.data()), &error);
-    if (error != CL_SUCCESS_VALUE || lhs_buffer == nullptr) {
-        throw std::runtime_error("Unable to create OpenCL vector-add left buffer");
+std::pair<cpu::Matrix, OpenCLTiming>
+OpenCLBackend::execute(Shape shape, const std::vector<float>& a, const std::vector<float>& b) {
+    shape.check(a, b);
+    if (!available())
+        throw std::runtime_error("OpenCL GPU backend is unavailable");
+    auto& rt = runtime();
+    std::lock_guard<std::mutex> lock(rt.execution_mutex);
+    const char* name = nullptr;
+    switch (shape.kind) {
+    case Workload::add:
+        name = "vector_add";
+        break;
+    case Workload::multiply:
+        name = "vector_multiply";
+        break;
+    case Workload::sum:
+    case Workload::dot:
+        name = "reduce_values";
+        break;
+    case Workload::transpose:
+        name = "transpose";
+        break;
+    case Workload::grayscale:
+        name = "grayscale";
+        break;
+    case Workload::blur:
+    case Workload::sobel:
+        name = "filter_image";
+        break;
+    default:
+        throw std::invalid_argument("Unsupported workload");
     }
-    BufferHandle lhs_handle{lhs_buffer, backend.release_mem_object};
-
-    cl_mem rhs_buffer = backend.create_buffer(
-        backend.context.handle,
-        CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR,
-        size_bytes, rhs.empty() ? nullptr : const_cast<float*>(rhs.data()), &error);
-    if (error != CL_SUCCESS_VALUE || rhs_buffer == nullptr) {
-        throw std::runtime_error("Unable to create OpenCL vector-add right buffer");
-    }
-    BufferHandle rhs_handle{rhs_buffer, backend.release_mem_object};
-
-    cl_mem result_buffer = backend.create_buffer(
-        backend.context.handle, CL_MEM_WRITE_ONLY,
-        size_bytes, nullptr, &error);
-    if (error != CL_SUCCESS_VALUE || result_buffer == nullptr) {
-        throw std::runtime_error("Unable to create OpenCL vector-add result buffer");
-    }
-    BufferHandle result_handle{result_buffer, backend.release_mem_object};
-
-    static const char source[] =
-        "__kernel void vector_add(__global const float* lhs,\n"
-        "                         __global const float* rhs,\n"
-        "                         __global float* result) {\n"
-        "    size_t index = get_global_id(0);\n"
-        "    if (index >= get_global_size(0)) return;\n"
-        "    result[index] = lhs[index] + rhs[index];\n"
-        "}\n";
-    const char* source_ptr = source;
-    size_t source_size = sizeof(source) - 1;
-    cl_program program_handle = backend.create_program(
-        backend.context.handle, 1, &source_ptr, &source_size, &error);
-    if (error != CL_SUCCESS_VALUE || program_handle == nullptr) {
-        throw std::runtime_error("Unable to create OpenCL vector-add program");
-    }
-    ProgramHandle program{program_handle, backend.release_program};
-
-    error = backend.build_program(program.handle, 1, &backend.device, nullptr, nullptr, nullptr);
-    if (error != CL_SUCCESS_VALUE) {
-        size_t log_size = 0;
-        backend.get_program_build_info(program.handle, backend.device,
-                                       CL_PROGRAM_BUILD_LOG, 0, nullptr, &log_size);
-        std::string log(log_size, '\0');
-        backend.get_program_build_info(program.handle, backend.device,
-                                       CL_PROGRAM_BUILD_LOG, log_size,
-                                       log.data(), nullptr);
-        throw std::runtime_error("OpenCL vector-add build failed:\n" + log);
-    }
-
-    cl_kernel kernel_handle = backend.create_kernel(program.handle, "vector_add", &error);
-    if (error != CL_SUCCESS_VALUE || kernel_handle == nullptr) {
-        throw std::runtime_error("Unable to create OpenCL vector-add kernel");
-    }
-    KernelHandle kernel{kernel_handle, backend.release_kernel};
-
-    if (backend.set_kernel_arg(kernel.handle, 0, sizeof(cl_mem), &lhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(kernel.handle, 1, sizeof(cl_mem), &rhs_buffer) != CL_SUCCESS_VALUE ||
-        backend.set_kernel_arg(kernel.handle, 2, sizeof(cl_mem), &result_buffer) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to configure OpenCL vector-add kernel arguments");
-    }
-
-    size_t global_size = lhs.size();
-    EventHandle write_lhs;
-    if (backend.enqueue_write(backend.queue.handle, lhs_handle.handle, CL_TRUE,
-                              0, size_bytes, lhs.data(), 0, nullptr,
-                              &write_lhs.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to enqueue OpenCL vector-add host-to-device transfer");
-    }
-    write_lhs.release = backend.release_event;
-
-    EventHandle write_rhs;
-    if (backend.enqueue_write(backend.queue.handle, rhs_handle.handle, CL_TRUE,
-                              0, size_bytes, rhs.data(), 0, nullptr,
-                              &write_rhs.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to enqueue OpenCL vector-add host-to-device transfer");
-    }
-    write_rhs.release = backend.release_event;
-
-    EventHandle kernel_event;
-    if (backend.enqueue_kernel(backend.queue.handle, kernel.handle, 1, nullptr,
-                               &global_size, nullptr, 0, nullptr,
-                               &kernel_event.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to enqueue OpenCL vector-add kernel");
-    }
-    kernel_event.release = backend.release_event;
-    if (backend.finish(backend.queue.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to synchronize OpenCL vector-add kernel");
-    }
-
-    std::vector<float> output(lhs.size(), 0.0F);
-    EventHandle read_event;
-    if (backend.enqueue_read(backend.queue.handle, result_handle.handle, CL_TRUE,
-                             0, size_bytes, output.data(), 0, nullptr,
-                             &read_event.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to enqueue OpenCL vector-add device-to-host transfer");
-    }
-    read_event.release = backend.release_event;
-    if (backend.finish(backend.queue.handle) != CL_SUCCESS_VALUE) {
-        throw std::runtime_error("Unable to synchronize OpenCL vector-add result transfer");
-    }
-
-    const double h2d = backend.event_ms(write_lhs.handle) +
-                       backend.event_ms(write_rhs.handle);
+    const auto kernel = rt.workload_kernel(name);
+    const auto start = std::chrono::steady_clock::now();
     OpenCLTiming timing;
-    timing.host_to_device_ms = h2d;
-    timing.kernel_ms = backend.event_ms(kernel_event.handle);
-    timing.device_to_host_ms = backend.event_ms(read_event.handle);
-    const auto clock_finish = std::chrono::steady_clock::now();
+    timing.program_build_ms = rt.workload_build_ms;
+    auto& limits = timing.kernel_limits;
+    limits = rt.kernel_limits(kernel);
+    const auto info = rt.info();
+    if (a.size() > info.max_alloc_bytes / sizeof(float))
+        throw std::length_error("Input exceeds OpenCL device allocation limit");
+    const auto n = shape.count();
+    size_t group = 1;
+    if (shape.reduction()) {
+        if (info.max_work_item_sizes.empty())
+            throw std::runtime_error("Missing OpenCL work-item limits");
+        const auto bound =
+            std::min<size_t>({256, limits.max_work_group_size, info.max_work_item_sizes[0],
+                              static_cast<size_t>(info.max_work_group_size),
+                              static_cast<size_t>(info.local_memory_bytes / sizeof(float))});
+        while (group * 2 <= bound)
+            group *= 2;
+        if (group < 2)
+            throw std::runtime_error("OpenCL device cannot run a local reduction");
+        limits.required_local_memory_bytes = group * sizeof(float);
+        timing.local_work_cols = group;
+        timing.local_work_rows = 1;
+    }
+    auto allocate = [&](OwnedObject& buffer, size_t count, cl_ulong flags) {
+        size_t capacity = 0;
+        return rt.ensure_buffer(buffer, capacity, flags, count * sizeof(float));
+    };
+    OwnedObject left, right, first, second;
+    EventHandle write_a, write_b, read;
+    auto upload = [&](OwnedObject& buffer, const std::vector<float>& values, EventHandle& event) {
+        auto mem = allocate(buffer, values.size(), CL_MEM_READ_ONLY);
+        event.release = rt.release_event;
+        if (rt.enqueue_write(rt.queue.handle, mem, CL_TRUE, 0, values.size() * sizeof(float),
+                             values.data(), 0, nullptr, &event.handle))
+            throw std::runtime_error("OpenCL workload input write failed");
+        return mem;
+    };
+    cl_mem input = upload(left, a, write_a);
+    const cl_mem rhs = shape.binary() ? upload(right, b, write_b) : input;
+    const size_t groups = (n + group - 1) / group;
+    cl_mem output = allocate(first, groups, CL_MEM_READ_WRITE);
+    if (shape.reduction() && groups > 1)
+        allocate(second, (groups + group - 1) / group, CL_MEM_READ_WRITE);
+    const bool grid = shape.kind == Workload::transpose || shape.kind == Workload::blur ||
+                      shape.kind == Workload::sobel;
+    timing.global_work_rows = grid ? shape.rows : 1;
+    timing.global_work_cols = grid ? shape.cols : groups * group;
+    std::vector<OwnedObject> events;
+    // In-order execution makes partial sums visible to the next pass.
+    for (size_t remaining = n;;) {
+        cl_uint index = 0;
+        auto arg = [&](size_t bytes, const void* value) {
+            if (rt.set_kernel_arg(kernel, index++, bytes, value))
+                throw std::runtime_error("OpenCL workload argument failed");
+        };
+        arg(sizeof(input), &input);
+        if (shape.binary() || shape.reduction())
+            arg(sizeof(rhs), &rhs);
+        arg(sizeof(output), &output);
+        if (shape.reduction()) {
+            const cl_ulong count = remaining;
+            const cl_uint dot = shape.kind == Workload::dot && remaining == n;
+            arg(sizeof(count), &count);
+            arg(sizeof(dot), &dot);
+            arg(group * sizeof(float), nullptr);
+        } else if (shape.kind == Workload::blur || shape.kind == Workload::sobel) {
+            const cl_uint sobel = shape.kind == Workload::sobel;
+            arg(sizeof(sobel), &sobel);
+        }
+        const auto blocks = (remaining + group - 1) / group;
+        const size_t global[] = {grid ? shape.cols : blocks * group, grid ? shape.rows : 1};
+        events.emplace_back(nullptr, rt.release_event);
+        if (rt.enqueue_kernel(rt.queue.handle, kernel, grid ? 2 : 1, nullptr, global,
+                              shape.reduction() ? &group : nullptr, 0, nullptr,
+                              &events.back().handle))
+            throw std::runtime_error("OpenCL workload launch failed");
+        if (!shape.reduction() || blocks == 1)
+            break;
+        remaining = blocks;
+        input = output;
+        output = input == first.handle ? second.handle : first.handle;
+    }
+    auto result = shape.output();
+    read.release = rt.release_event;
+    if (rt.enqueue_read(rt.queue.handle, output, CL_TRUE, 0, result.size() * sizeof(float),
+                        result.data(), 0, nullptr, &read.handle))
+        throw std::runtime_error("OpenCL workload read failed");
+    timing.host_to_device_ms =
+        rt.event_ms(write_a.handle) + (shape.binary() ? rt.event_ms(write_b.handle) : 0);
+    for (const auto& event : events)
+        timing.kernel_ms += rt.event_ms(event.handle);
+    timing.device_to_host_ms = rt.event_ms(read.handle);
     timing.end_to_end_ms =
-        std::chrono::duration<double, std::milli>(clock_finish - clock_start).count();
-    return {std::move(output), timing};
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    return {std::move(result), timing};
 }
 
 std::pair<cpu::Matrix, OpenCLTiming> OpenCLBackend::multiply_naive(
