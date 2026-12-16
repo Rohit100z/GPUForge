@@ -120,6 +120,14 @@ test('documentation and downloads reference the same immutable source revision',
   await expect(link).toHaveAttribute('href', root + '/blob/' + revision + '/docs/DASHBOARD.md')
   await expect(page.locator('code').last()).toContainText('git checkout ' + revision)
   await page.goto('/#/downloads')
+  const assets = page.locator('main a[href*="/releases/download/"]')
+  await expect(assets).toHaveCount(4)
+  for (const suffix of ['Windows-AMD64.zip', 'Linux-x86_64.tar.gz']) {
+    const archive = root + '/releases/download/v1.0.0/GPUForge-1.0.0-' + suffix
+    for (const href of [archive, archive + '.sha256']) {
+      await expect(page.locator('main a[href="' + href + '"]')).toBeVisible()
+    }
+  }
   await expect(page.getByRole('link', { name: 'Original CSV and JSON reports' })).toHaveAttribute(
     'href',
     root + '/tree/' + revision + '/benchmarks/data',

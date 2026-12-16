@@ -1,5 +1,6 @@
 import { useForge, file, Head, Facts, repo, revision, External, Code, sample, go } from './shared'
 import { Die } from './Overview'
+const release = repo + '/releases/download/v1.0.0/GPUForge-1.0.0-'
 const topics = [
   [
     'overview',
@@ -127,15 +128,23 @@ export default function Guide() {
       <>
         <Head
           title="Downloads"
-          description="Native build instructions and verified benchmark sources."
+          description="GPUForge v1.0.0 packages and verified benchmark sources."
         />
         <section className="pad stack">
           <h2>Native CLI · Windows x64 and Linux x64</h2>
-          <p>
-            No public binary is bundled with this dashboard snapshot. Build locally or retrieve a
-            signed-in workflow artifact from a successful packaging run. Check its SHA256 file
-            before extraction.
-          </p>
+          <p>Verify the archive against its SHA256 file before extracting it.</p>
+          {[
+            ['Windows x64', 'Windows-AMD64.zip', 'ZIP'],
+            ['Linux x64', 'Linux-x86_64.tar.gz', 'TAR.GZ'],
+          ].map(([platform, filename, format]) => (
+            <div key={platform} className="stack">
+              <External url={release + filename}>{platform} · {format}</External>
+              <External url={release + filename + '.sha256'}>{platform} · SHA256</External>
+            </div>
+          ))}
+          <External url={repo + '/releases/tag/v1.0.0'}>Release notes · v1.0.0</External>
+          <External url={file('docs/USAGE.md')}>Verification and installation</External>
+          <h2>Build from source</h2>
           <Code
             value={
               topics[1][3] +
@@ -144,7 +153,6 @@ export default function Guide() {
               '\ncpack --config build/release/CPackConfig.cmake'
             }
           />
-          <External url={repo + '/releases'}>Check GitHub Releases</External>
           <External url={repo + '/actions'}>CI and package artifacts</External>
         </section>
         <section className="pad stack">
