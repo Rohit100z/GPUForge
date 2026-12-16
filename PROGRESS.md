@@ -1,15 +1,18 @@
 # GPUForge Progress
 
 ## Current phase
-Phase 5 - GPU Kernel Optimization (complete)
+Phases 6 and 7 - Additional Workloads and Software Quality
 
 ## Current task
-Ready for review into develop. No phase transition authorized.
+Phase 6 verified locally. Completing Phase 7 quality checks and CI.
 
 ## Current branch
-perf/gpu-kernel-optimization
+feature/additional-workloads
 
 ## Completed tasks
+- Verified Phase 5 PR #7 merged at 67ea64f and post-merge run 49726851639 passed. Fast-forwarded develop, removed the merged performance branch locally and remotely, and branched feature/additional-workloads.
+- Implemented eight portable CPU workloads (67dfdb2), profiled GPU equivalents (8c728ee) and CLI, validation and schema 4 integration (605fd27). Release passed 77/77 with Intel Arc.
+- Measured one and four CPU workers against OpenCL. All 32 results passed across eight workloads and a 512-square matmul comparison. See docs/WORKLOADS.md.
 - Fixed JSON-only plotting and mean/median labels in 82c1b9a. Updated architecture and OpenCL guidance in 92d71fe. Recorded 17 audited CSV/JSON pairs and seven inspected plots in d8ef0ef.
 - All 136 Release rows passed. Maximum absolute error was 1.90735e-5 against CPU and zero for tiled versus naive GPU. Verified event sums against operation means, throughput, median ratios, and CSV/JSON agreement. Historical schema 1/2 checks covered 94 more records.
 - Tile 16 won both dedicated sweeps. At 1024 the tile-32 size run gave 1.95x kernel and 1.20x total speedup over naive OpenCL, with 8.87x total speedup over one-worker SSE2. Separate runs varied. See [Phase 5 results](docs/BENCHMARKING.md#phase-5-gpu-optimization).
@@ -171,7 +174,7 @@ perf/gpu-kernel-optimization
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- No outstanding Phase 5 implementation. Review the feature branch and [latest CI](https://github.com/Rohit100z/GPUForge/actions/workflows/ci.yml?query=branch%3Aperf%2Fgpu-kernel-optimization) before integration.
+- Verify final configuration matrix, quality tooling and hosted CI.
 
 ## Build status
 Phase 5 recovery used the MSVC 2019 x64 shell, Ninja and CMake. Rebuilt Debug and Release with OpenCL enabled and disabled. The production Release build with BUILD_TESTING=OFF printed GPUForge 0.1.0.
@@ -277,4 +280,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Review Phase 5 against develop. Wait for explicit approval before merging or starting Phase 6.
+Finish Phase 7 on the same branch. Leave merging and Phase 8 to the user.

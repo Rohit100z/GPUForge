@@ -38,7 +38,7 @@ def sort_plot_labels(values) -> list[str]:
 
 def load_json(path: Path) -> pd.DataFrame:
     report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("schema_version") not in (1, 2, 3):
+    if report.get("schema_version") not in (1, 2, 3, 4):
         raise ValueError(f"{path}: unsupported result schema version")
     metadata = report.get("metadata", {})
     configuration = report.get("configuration", {})
@@ -82,6 +82,9 @@ def load_json(path: Path) -> pd.DataFrame:
                 "end_to_end_mean_ms": (timing.get("end_to_end") or {}).get(
                     "mean_ms"
                 ),
+                "end_to_end_median_ms": (timing.get("end_to_end") or {}).get("median_ms"),
+                "million_items_per_second": result.get("million_items_per_second"),
+                "effective_gb_per_second": result.get("effective_gb_per_second"),
                 "gflops": result.get("gflops"),
                 "speedup": result.get("speedup"),
                 "maximum_absolute_error": validation.get(
@@ -127,8 +130,8 @@ def load_results(paths: list[Path]) -> pd.DataFrame:
     if missing:
         raise ValueError("Missing required result columns: " + ", ".join(sorted(missing)))
     schema_versions = pd.to_numeric(results["schema_version"], errors="coerce").dropna()
-    if schema_versions.empty or not schema_versions.isin([1, 2, 3]).all():
-        raise ValueError("Only benchmark result schema versions 1, 2, and 3 are supported")
+    if schema_versions.empty or not schema_versions.isin([1, 2, 3, 4]).all():
+        raise ValueError("Only benchmark result schema versions 1, 2, 3, and 4 are supported")
 
     results["available"] = results["available"].astype(str).str.lower().eq("true")
     for column in (
@@ -508,6 +511,38 @@ def save_numerical_error_comparison(
 def generate_plots(results: pd.DataFrame, output_directory: Path) -> list[Path]:
     output_directory.mkdir(parents=True, exist_ok=True)
     outputs = []
+    workloads = results.loc[results["schema_version"] == 4].copy()
+    if not workloads.empty:
+        workloads["label"] = (
+            workloads["workload"] + "  " + workloads["rows"].astype(str)
+            + "x" + workloads["cols"].astype(str)
+        )
+        workloads["series"] = np.where(
+            workloads["algorithm"] == "parallel",
+            "CPU / " + workloads["thread_count"].astype(str) + " workers",
+            workloads["algorithm"].map({"naive": "CPU / serial", "opencl": "OpenCL"}),
+        )
+        for key, name, xlabel in (
+            ("end_to_end_median_ms", "latency", "Median end-to-end time (ms, including input generation)"),
+            ("effective_gb_per_second", "bandwidth", "Effective GB/s (CPU computation or GPU kernels only)"),
+        ):
+            data = workloads.pivot_table(index="label", columns="series", values=key, aggfunc="median")
+            colors = ["#176f86" if c == "OpenCL" else "#465179" if c == "CPU / serial"
+                      else "#df8735" for c in data.columns]
+            axis = data.plot.barh(figsize=(10, 6), width=0.78, color=colors)
+            axis.set_xlabel(xlabel)
+            axis.set_ylabel("")
+            axis.set_title("GPUForge   /   " + name.capitalize() + " by workload", loc="left", pad=18)
+            axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, frameon=False)
+            axis.grid(axis="x", alpha=0.2)
+            axis.figure.tight_layout()
+            path = output_directory / f"phase6_{name}.png"
+            axis.figure.savefig(path, dpi=160)
+            plt.close(axis.figure)
+            outputs.append(path)
+        results = results.loc[results["schema_version"] != 4]
+        if results["matrix_size"].nunique() < 2:
+            return outputs
     size_sweep = results.loc[results["source_file"].str.startswith("phase3_size_")]
     if size_sweep.empty:
         size_sweep = results.loc[
