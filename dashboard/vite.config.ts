@@ -2,7 +2,19 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 export default defineConfig({
-  plugins: [react(), tailwind()],
+  plugins: [
+    react(),
+    tailwind(),
+    {
+      name: 'deployment-preview',
+      transformIndexHtml(html) {
+        const domain = process.env.VERCEL_URL
+        return domain && /^[a-z0-9.-]+$/i.test(domain)
+          ? html.replace('content="/preview.png"', 'content="https://' + domain + '/preview.png"')
+          : html
+      },
+    },
+  ],
   build: {
     rolldownOptions: {
       output: {
