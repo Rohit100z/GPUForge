@@ -5,7 +5,7 @@
 GPUForge is an incremental C++ project for exploring heterogeneous computing,
 numerical correctness, and performance engineering. Its long-term goal is to
 compare CPU and GPU implementations of computational workloads. The current
-implementation includes CPU and OpenCL matrix engines, a reusable benchmark and
+implementation includes CPU and OpenCL workloads, a reusable benchmark and
 numerical-validation library, and versioned result exports.
 
 ## Current implementation
@@ -21,18 +21,19 @@ numerical-validation library, and versioned result exports.
   measurements, timing statistics, GFLOPS, validated speedups, and CSV/JSON
   output.
 - An optional dynamic OpenCL backend for Intel/portable GPU runtimes, with
-  vector addition, naive and tiled rectangular matrix kernels, event profiling,
+  naive and tiled rectangular matrix kernels, event profiling,
   reusable buffers and optional work-group tuning.
 - Numerical validation of each algorithm against the naive reference before
   performance data is reported.
-- Python scripts that generate seven visualizations from exported,
-  numerically validated results.
+- [Eight additional workloads](docs/WORKLOADS.md) covering vector arithmetic,
+  dot product, sum reduction, transpose, RGB grayscale, box blur and Sobel.
+- Python plots for validated latency, throughput, effective bandwidth and error.
 - CLI application information, `--help`/`-h`, and `--version`/`-v`.
 - CLI commands for build/hardware information, workload/backend listings, and
-  configurable matrix benchmarks.
-- 71 CTest cases covering the C++ APIs and executable-level CLI behavior.
-- A four-job GitHub Actions matrix covering Windows/MSVC and Linux/GCC in
-  Debug and Release.
+  configurable workload benchmarks.
+- 86 CTest cases, including nine CPU benchmark smoke tests.
+- Windows/MSVC and Linux/GCC Debug and Release CI with OpenCL on and off,
+  plus [formatting, static analysis, sanitizers and production checks](docs/BUILDING.md#quality-checks).
 
 CPU and GPU measurements and methodology are documented in
 [docs/BENCHMARKING.md](docs/BENCHMARKING.md); the generated result data and
@@ -81,13 +82,22 @@ gpuforge --version
 
 Successful invocations return `0`; unknown options and unexpected extra
 arguments return `2`.
-Benchmark example:
+Example commands for the CLI are shown below.
 
 ```text
-gpuforge benchmark --workload matmul --backend cpu --size 512 --algorithm all --repetitions 5
+gpuforge list-workloads
+gpuforge benchmark --workload matmul --size 512 --algorithm all --threads 4 --repetitions 5
+gpuforge benchmark --workload dot-product --size 1048583 --threads 4 --backend opencl
+gpuforge benchmark --workload sobel --rows 513 --cols 769 --threads 4 --backend opencl
 ```
 
 ## Scope and roadmap
+
+[Phase 6 measurements](docs/WORKLOADS.md#release-observations) compare
+one and four CPU workers with Intel Arc. The GPU kernels were faster across
+the eight additional workloads, but only sum also finished faster end to end.
+See the [latency chart](benchmarks/plots/phase6_latency.png) and
+[bandwidth chart](benchmarks/plots/phase6_bandwidth.png).
 
 [Phase 5](docs/BENCHMARKING.md#phase-5-gpu-optimization) compares naive and
 tiled kernels, buffer reuse and optimized CPU variants on one Intel Arc laptop.

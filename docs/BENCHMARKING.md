@@ -1,5 +1,8 @@
 # Benchmarking and Numerical Validation
 
+See [additional workloads](WORKLOADS.md) for schema 4, image layout,
+workload-specific metrics, the four-worker comparison and measured plots.
+
 GPUForge provides a reusable benchmark engine for six CPU and two OpenCL matrix
 multiplication implementations. It validates each result against the naive
 reference before publishing timing, throughput, or speedup.
@@ -68,7 +71,7 @@ and environment; do not infer universal performance from this laptop's data.
 
 ## Result schema
 
-Current exports use schema 3 with GPU device limits, launch geometry,
+Matrix multiplication exports use schema 3 with GPU device limits, launch geometry,
 buffer reuse, compilation and tuning costs, operation timing and separate
 speedup ratios. Older exports identify the data with `schema_version: 1` for the Phase 3 CPU
 schema or `schema_version: 2` for CPU/OpenCL exports. Phase 4 OpenCL rows add
