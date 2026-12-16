@@ -2,13 +2,20 @@
 
 ## Execution flow
 
-CLI or future UI
+Native CLI
 -> Core application
 -> benchmark engine
 -> CPU or OpenCL workload
 -> independent numerical validation
 -> versioned CSV/JSON exporter
--> Python visualization scripts
+-> Python visualization scripts or static dashboard manifest
+
+The [dashboard](DASHBOARD.md) is a separate React application. Its only
+connection to the benchmark engine is the versioned report format. Node
+checks the paired source reports and writes a static manifest. The browser
+uses the same normalization code for local imports. Simulation state stays
+separate from benchmark records. CPack distributes the CLI and embedded
+kernels independently of the frontend.
 
 ## Core design principles
 

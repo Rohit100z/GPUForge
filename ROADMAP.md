@@ -169,7 +169,11 @@ Completion criteria: I can independently explain, demonstrate and maintain the p
 
 ## Implementation status
 
-Phases 0-5 are integrated into develop. Phases 6 and 7 are implemented and
-verified together on `feature/additional-workloads` under the combined phase
-approval. See [progress](PROGRESS.md) and [results](docs/WORKLOADS.md).
-Phase 8 has not started.
+Phases 0-7 are integrated into develop. Phase 8 is implemented on
+`feature/dashboard`. The approved combined Phase 8/9 plan uses ECharts
+for interactive charts and keeps deployment and packaging on this branch.
+
+Phase 9 has verified Windows and Linux Actions artifacts, checksums,
+archive tests and Vercel configuration. A verified public site and an
+approved public release remain outstanding. See [progress](PROGRESS.md)
+and the [deployment handoff](docs/DASHBOARD.md#vercel-handoff).

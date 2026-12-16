@@ -4,12 +4,15 @@
 Phases 8 and 9 - Dashboard and distribution
 
 ## Current task
-Implement the static dashboard, verify packaging and prepare deployment.
+Dashboard and packaging implemented. Awaiting review and authorized Vercel setup.
 
 ## Current branch
 feature/dashboard
 
 ## Completed tasks
+- Implemented paired report validation and the manifest in b1785a8 (47 pairs, 262 rows). Built nine views and six educational simulations in 825836a. Preserved raw reports and separated historical profiles from corrected results.
+- Packaged the CLI in c2e160d. Added responsive tests and four screenshots in 0d8db42, Vercel configuration in 231674f and read-only CI archive jobs in 6999db1. All 14 jobs passed in [49736704913](https://github.com/Rohit100z/GPUForge/actions/runs/49736704913).
+- Pinned deployed links to source revisions in e164d34. [CI 49785214262](https://github.com/Rohit100z/GPUForge/actions/runs/49785214262) passed 14/14. Added the local Git fallback and a browser regression test in 52cc48b. See [dashboard handoff](docs/DASHBOARD.md).
 - Verified PR #8 merged at 7086d1e, post-merge CI 49730793589 passed. Pulled develop fast-forward only, removed merged feature/additional-workloads locally and remotely and created feature/dashboard.
 - Published the measured data and charts in d2b44b8, corrected documentation encoding in fa70515, and verified schema 1-4 ingestion and matching Phase 6 CSV/JSON plots in 12ea5a7.
 - Added nine benchmark smoke tests, sanitizer support, CMP0135 handling and pre-test discovery in ca02fac. Applied formatting and configured static analysis in ec19646.
@@ -178,9 +181,10 @@ feature/dashboard
 - Pushed feature/benchmark-engine with commits 203aa97 and c75ea22; GitHub Actions run 49610384856 passed Windows/MSVC and Ubuntu/GCC in Debug and Release.
 
 ## Pending tasks
-- Build the dashboard, validate source data, test browser workflows and verify packages and CI.
+- Review the feature PR into develop. Vercel setup and public verification require account access. Version tags and public releases require separate approval.
 
 ## Build status
+Node 24, strict TypeScript, lint and Vite production build passed. Largest lazy chart chunk was 398.10 kB (134.97 kB gzip). CPack made a Windows ZIP locally. Hosted jobs built Windows ZIP and Ubuntu tar.gz with SHA256 sidecars.
 Phase 7 MSVC 2019 x64 Debug and Release builds succeeded with OpenCL enabled and disabled. Production Release printed GPUForge 0.1.0 with tests omitted. Hosted Linux also verified a CPU-only production build.
 Phase 5 recovery used the MSVC 2019 x64 shell, Ninja and CMake. Rebuilt Debug and Release with OpenCL enabled and disabled. The production Release build with BUILD_TESTING=OFF printed GPUForge 0.1.0.
 Phase 0 verified: CMake, Ninja, MSVC 19.29.30159.0 and Windows SDK 10.0.19041.0 are available.
@@ -211,6 +215,7 @@ Intel Arc device is exposed through one Intel OpenCL platform and supports
 context creation and kernel execution on this laptop.
 
 ## Test status
+Phases 8/9 passed 86/86 native Release tests on Windows, 8 Vitest cases and 7 Playwright workflows at 1440, 1280, 768 and 390 pixels. The additional source-link Playwright test passed separately after the fallback change. Verified checksum, extraction, version and CPU matmul, sum and Sobel in both hosted archives. Also validated dot product on Intel Arc from the locally extracted Windows ZIP.
 Phase 7 local Debug and Release each passed 86/86 with Intel Arc. Both disabled suites passed 78 with eight explicit skips. An explicit disabled OpenCL sum request returned 3 and exported null GPU timings. Linux Clang 18 ASan/UBSan, clang-tidy, formatting and all eight MSVC/GCC build and test jobs passed. Remote CPU smoke exports are diagnostic only.
 Final Phase 5 builds passed 71/71 in each enabled build. Each disabled build had 64 passes and seven GPU skips. After retaining selected-candidate validation, all seven BenchmarkRunnerTest cases passed again in Debug and Release.
 Automated unit and integration tests are implemented and executed.
@@ -254,6 +259,7 @@ CTest results:
 - Phase 4 production-only Release with OpenCL disabled: build succeeded and `gpuforge info` reported `OpenCL GPU: unavailable`.
 
 ## Known blockers
+- No authorized Vercel session. No live dashboard URL verified. Hosted archives are temporary Actions artifacts.
 - The incomplete Visual Studio 2026 Build Tools directory is not the primary toolchain and should not be used until repaired.
 - GCC 6.3.0 remains present but is not used for the verified MSVC environment.
 - Hardware measurements are limited to Intel Arc on this Windows laptop. No AMD or NVIDIA hardware was tested. Combined ASan/UBSan was exercised on hosted Linux.
@@ -284,4 +290,4 @@ CTest results:
 - Plot the separate size, thread-count, and tile-size sweeps independently to avoid mixing configuration changes in comparison charts.
 
 ## Next action
-Continue Phases 8 and 9 only. No merge, release publication or tagging.
+Check the latest feature/dashboard CI run and PR review. Follow docs/DASHBOARD.md for authorized preview setup. No merge, release, tag or phase transition.
