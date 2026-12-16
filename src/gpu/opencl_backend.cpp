@@ -227,36 +227,6 @@ struct QueueHandle {
     }
 };
 
-struct ProgramHandle {
-    cl_program handle = nullptr;
-    FN_clReleaseProgram release = nullptr;
-    ~ProgramHandle() {
-        if (handle != nullptr && release != nullptr) {
-            release(handle);
-        }
-    }
-};
-
-struct KernelHandle {
-    cl_kernel handle = nullptr;
-    FN_clReleaseKernel release = nullptr;
-    ~KernelHandle() {
-        if (handle != nullptr && release != nullptr) {
-            release(handle);
-        }
-    }
-};
-
-struct BufferHandle {
-    cl_mem handle = nullptr;
-    FN_clReleaseMemObject release = nullptr;
-    ~BufferHandle() {
-        if (handle != nullptr && release != nullptr) {
-            release(handle);
-        }
-    }
-};
-
 struct EventHandle {
     cl_event handle = nullptr;
     FN_clReleaseEvent release = nullptr;

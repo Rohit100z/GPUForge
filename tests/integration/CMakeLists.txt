@@ -87,3 +87,12 @@ add_test(
         "-DCLI_SCENARIO=benchmark_invalid"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/verify_cli.cmake"
 )
+
+foreach(workload IN ITEMS matmul vector-add vector-multiply dot-product sum transpose grayscale box-blur sobel)
+    add_test(NAME benchmark.smoke.${workload}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DCLI=$<TARGET_FILE:gpuforge>"
+            "-DWORKLOAD=${workload}"
+            "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/smoke/${workload}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/benchmark_smoke.cmake")
+endforeach()

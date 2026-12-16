@@ -21,5 +21,6 @@ target_link_libraries(gpuforge-unit-tests
 
 include(GoogleTest)
 gtest_discover_tests(gpuforge-unit-tests
-    DISCOVERY_TIMEOUT 30
+    DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 90
 )
