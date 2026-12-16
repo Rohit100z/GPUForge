@@ -259,7 +259,7 @@ function Grid({
 }
 export default function Explorer() {
   const { query: q, rows, uploads, upload, remove } = useForge()
-  const dataset = q.dataset || '6',
+  const dataset = /^(?:[3-6]|local-\d+)$/.test(q.dataset) ? q.dataset : '6',
     allData = useMemo(
       () => ({
         ...Object.fromEntries(
@@ -272,7 +272,9 @@ export default function Explorer() {
   const primary = Object.hasOwn(allData, dataset) ? allData[dataset] : []
   const compare = Object.entries(allData).filter(
     ([id, list]) =>
-      dataset !== id && list.some((a) => primary.some((b) => compatible(a, b) && a.a === b.a)),
+      dataset !== id &&
+      (dataset.startsWith('local') || id.startsWith('local')) &&
+      list.some((a) => primary.some((b) => compatible(a, b) && a.a === b.a)),
   )
   const extra = compare.find(([k]) => k === q.compare)?.[1]
   const source = extra
@@ -303,13 +305,8 @@ export default function Explorer() {
       if (filtered.length) download(filtered, (e as CustomEvent).detail)
     }
     window.addEventListener('forge-export', exportAction)
-    if (q.export === 'csv' || q.export === 'json') {
-      if (filtered.length) download(filtered, q.export)
-      history.replaceState(null, '', location.href.replace(/&export=(csv|json)/, ''))
-      window.dispatchEvent(new Event('hashchange'))
-    }
     return () => window.removeEventListener('forge-export', exportAction)
-  }, [filtered, q.export])
+  }, [filtered])
   const visible = filtered.filter((r) => value(r, metric, stat, source) != null)
   const backends = [...new Set(visible.map((r) => r.backend))]
   const keys = Object.keys(fields) as Filter[]

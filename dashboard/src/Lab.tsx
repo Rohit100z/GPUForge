@@ -414,7 +414,9 @@ export default function Lab() {
           </button>
         ))}
       </div>
-      <Player key={model} model={model} />
+      <motion.div key={model} initial={{ opacity: 0.65 }} animate={{ opacity: 1 }}>
+        <Player model={model} />
+      </motion.div>
     </>
   )
 }

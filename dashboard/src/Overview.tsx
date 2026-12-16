@@ -156,7 +156,8 @@ export default function Overview() {
                 <div className="track">
                   <motion.div
                     initial={false}
-                    animate={{ width: (r.total!.median_ms! / best) * 100 + '%' }}
+                    style={{ transformOrigin: 'left' }}
+                    animate={{ scaleX: r.total!.median_ms! / best }}
                     className={r.backend}
                   />
                 </div>

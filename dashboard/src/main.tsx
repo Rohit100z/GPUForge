@@ -26,7 +26,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { Button } from './Button'
-import { Context, go, repo, links } from './shared'
+import { Context, go, repo, links, download } from './shared'
 import { jobs, phaseLabels, readUpload, type Row } from './data'
 import Overview from './Overview'
 import './style.css'
@@ -169,7 +169,7 @@ export function App({ rows }: { rows: Row[] }) {
     show('import')
   }
   return (
-    <MotionConfig reducedMotion="user" transition={{ duration: 0.18 }}>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
       <Context.Provider
         value={{
           rows,
@@ -194,10 +194,10 @@ export function App({ rows }: { rows: Row[] }) {
           >
             Skip to content
           </a>
-          <motion.aside animate={{ width: small ? 62 : 222 }} initial={false}>
+          <motion.aside layout="position" style={{ width: small ? 62 : 222 }}>
             {nav}
           </motion.aside>
-          <div className="workspace">
+          <motion.div layout="position" className="workspace">
             <header>
               <Button
                 size="icon"
@@ -253,7 +253,7 @@ export function App({ rows }: { rows: Row[] }) {
                 <Page />
               </Suspense>
             </main>
-          </div>
+          </motion.div>
         </div>
         <Dialog.Root open={!!modal} onOpenChange={(v) => !v && show('')}>
           <AnimatePresence>
@@ -264,9 +264,9 @@ export function App({ rows }: { rows: Row[] }) {
                   <motion.div
                     key={modal}
                     className={'modal ' + modal}
-                    initial={{ opacity: 0, y: -8 }}
+                    initial={modal === 'command' ? false : { opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
+                    exit={modal === 'command' ? {} : { opacity: 0, y: -6 }}
                   >
                     <Dialog.Title className={['nav', 'command'].includes(modal) ? 'sr-only' : ''}>
                       {
@@ -302,7 +302,11 @@ export function App({ rows }: { rows: Row[] }) {
                                   window.dispatchEvent(
                                     new CustomEvent('forge-export', { detail: f }),
                                   )
-                                else go('benchmarks', { dataset: phase, export: f })
+                                else
+                                  download(
+                                    rows.filter((r) => r.phase === phase),
+                                    f === 'csv' ? 'csv' : 'json',
+                                  )
                               }),
                             )}
                           </Command.Group>

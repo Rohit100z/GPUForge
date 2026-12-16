@@ -151,7 +151,8 @@ function normalize(report: Report, source: string, phase: string) {
     if (
       passed &&
       (!r.available ||
-        r.validation.elements_compared === 0 ||
+        r.validation.elements_compared !==
+          (c.workload === 'dot-product' || c.workload === 'sum' ? 1 : c.rows * c.cols) ||
         !t ||
         !r.validation.dimensions_match ||
         r.validation.contains_non_finite ||
@@ -162,7 +163,10 @@ function normalize(report: Report, source: string, phase: string) {
       throw Error('Incomplete or inconsistent validation')
     if ((v === 1 && gpu) || (v === 4 && !['parallel', 'naive', 'opencl'].includes(a)))
       throw Error('Incompatible algorithm')
-    const historical = v === 2 || m.git_commit?.startsWith('b16da4e') || (v === 3 && !m.git_commit)
+    const historical =
+      v === 2 ||
+      m.git_commit?.startsWith('b16da4e') ||
+      (v === 3 && (!m.git_commit || m.git_commit === 'unknown'))
     const old = Boolean(gpu && historical)
     const size = vector
       ? String(c.cols)
@@ -349,7 +353,13 @@ export function parse(data: string, filename: string, phase = 'local') {
   if (data.length > 4000000) throw Error('File exceeds 4 MB')
   if (/\.csv$/i.test(filename)) return fromCSV(data, filename, phase)
   if (!/\.json$/i.test(filename)) throw Error('Choose a CSV or JSON export')
-  return parseReport(JSON.parse(data), filename, phase)
+  let raw: unknown
+  try {
+    raw = JSON.parse(data)
+  } catch (cause) {
+    throw Error('Invalid JSON. Choose an unmodified GPUForge report.', { cause })
+  }
+  return parseReport(raw, filename, phase)
 }
 export async function readUpload(file: File) {
   if (file.size > 4000000) throw Error('File exceeds 4 MB')
