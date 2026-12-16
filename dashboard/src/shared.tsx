@@ -3,7 +3,8 @@ import { Check, Copy, ArrowUpRight } from 'lucide-react'
 import { Button } from './Button'
 import { type Row, type Job, jobs, fmt, names, csv } from './data'
 export const repo = 'https://github.com/Rohit100z/GPUForge'
-export const file = (s: string) => repo + '/blob/feature/dashboard/' + s
+export const revision = import.meta.env.SOURCE_REVISION
+export const file = (s: string) => repo + '/blob/' + revision + '/' + s
 export function go(page: string, params: Record<string, string> = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()
   location.hash = '/' + page + (query ? '?' + query : '')

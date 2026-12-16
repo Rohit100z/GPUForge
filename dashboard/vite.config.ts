@@ -1,7 +1,13 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
+const revision = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? ''
 export default defineConfig({
+  define: {
+    'import.meta.env.SOURCE_REVISION': JSON.stringify(
+      /^[a-f0-9]{40}$/.test(revision) ? revision : 'feature/dashboard',
+    ),
+  },
   plugins: [
     react(),
     tailwind(),

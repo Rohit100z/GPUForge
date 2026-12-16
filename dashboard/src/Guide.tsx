@@ -1,4 +1,4 @@
-import { useForge, file, Head, Facts, repo, External, Code, sample, go } from './shared'
+import { useForge, file, Head, Facts, repo, revision, External, Code, sample, go } from './shared'
 import { Die } from './Overview'
 const topics = [
   [
@@ -11,7 +11,7 @@ const topics = [
     'install',
     'Installation',
     'Install CMake 3.20+, Ninja and a C++17 compiler. Use a Visual Studio x64 developer shell on Windows or GCC on Linux.',
-    'git clone -b feature/dashboard ' + repo + '.git\ncd GPUForge',
+    'git clone ' + repo + '.git\ncd GPUForge\ngit checkout ' + revision,
   ],
   [
     'build',
@@ -152,7 +152,7 @@ export default function Guide() {
           <a download href="/manifest.json">
             Download normalized manifest · JSON ↓
           </a>
-          <External url={repo + '/tree/feature/dashboard/benchmarks/data'}>
+          <External url={repo + '/tree/' + revision + '/benchmarks/data'}>
             Original CSV and JSON reports
           </External>
           <External url={file('LICENSE')}>MIT license</External>
