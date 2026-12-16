@@ -14,6 +14,8 @@ $exe = './bin/gpuforge.exe'
 
 Use a writable directory and a fresh output name. Check that `demo.json` and `demo.csv` exist. Keep [Overview](https://gpuforge-dashboard.vercel.app/), [Benchmark Explorer](https://gpuforge-dashboard.vercel.app/#/benchmarks?dataset=6), [Kernel Analysis](https://gpuforge-dashboard.vercel.app/#/kernels) and [GPU tiling](https://gpuforge-dashboard.vercel.app/#/lab?model=tiling) open. Separate live output from archived measurements. Close private tabs before screen sharing.
 
+**Save two shortcuts.** The [matrix view](https://gpuforge-dashboard.vercel.app/#/benchmarks?dataset=6&job=matmul&metric=total&stat=median_ms) and [vector-add view](https://gpuforge-dashboard.vercel.app/#/benchmarks?dataset=6&job=vector-add&metric=total&stat=median_ms) open at the correct statistic. The Explorer's **Speedup vs serial** column uses the serial baseline. To demonstrate 3.66×, divide the OpenMP and tiled GPU total medians. Using the serial column would give an entirely different comparison.
+
 ## Two minutes
 
 | Clock | Action and spoken explanation |
