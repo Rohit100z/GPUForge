@@ -4,8 +4,8 @@
 
 CLI or future UI
 -> Core application
--> CPU benchmark engine
--> matrix multiplication implementation
+-> benchmark engine
+-> CPU or OpenCL matrix multiplication
 -> independent numerical validation
 -> versioned CSV/JSON exporter
 -> Python visualization scripts
@@ -34,8 +34,7 @@ write disjoint memory. OpenMP and SSE2 are detected by CMake and can be
 disabled with `GPUFORGE_ENABLE_OPENMP=OFF` or `GPUFORGE_ENABLE_SIMD=OFF`;
 their APIs fall back to the scalar `i-k-j` implementation when unavailable.
 SIMD handles full four-float vectors and a scalar tail. Zero dimensions are
-valid and produce an empty matrix; GPU backend execution is not yet
-implemented.
+valid and produce an empty matrix when the output has a zero dimension.
 
 ## CPU multiplication strategies
 
@@ -80,31 +79,23 @@ substitutes CPU execution.
 
 The Intel Arc iGPU shares system memory, so host-to-device and device-to-host
 transfers are shared-memory operations rather than discrete PCIe transfers.
-The vector and matrix kernels are correctness-focused; Phase 5 owns local
-memory and advanced work-group optimization.
+The runtime caches compiled kernels and serializes access to their mutable
+arguments and reusable buffers. The tiled kernel maps the fastest-changing
+work-item index to columns. Each work-group stages two square blocks in local
+memory. Device and kernel limits constrain tile selection. See
+[OpenCL integration](OPENCL.md) for edge handling and timing boundaries.
 
 ## Benchmarking and validation
 
-The `gpuforge::benchmark` APIs are in `include/gpuforge/benchmark/` and
-`src/benchmark/`. Benchmark inputs use a configurable seed, and all CPU
-algorithms consume identical inputs. Warmups precede measured repetitions.
-The default timer uses `std::chrono::steady_clock`; the computation timer is
-injectable so a future device backend can provide event-based timing without
-changing the result model.
+The benchmark engine in `src/benchmark/` generates deterministic inputs and
+checks each implementation against naive CPU multiplication. Tiled candidates
+also have to match naive OpenCL. The tuner retains the supported candidate
+with the lowest median kernel duration and reports that candidate's statistics
+and validation. Warmups, validation and checksum consumption stay outside
+measured intervals.
 
-Computation timing includes multiplication and output allocation but excludes
-input generation, validation, and result checksum consumption. End-to-end
-timing includes input generation and multiplication. Initialization is
-measured separately. Results include min/max/mean/median and population
-standard deviation, GFLOPS, and speedup relative to the naive implementation
-only when the naive baseline and candidate both pass validation. Numerical
-validation runs before timed measurements and includes absolute/relative
-tolerances, non-finite detection, and error metrics.
-
-CSV and JSON exports use schema version 2 and include build, compiler, host,
-workload, algorithm, configuration, timing, throughput, speedup, and
-validation data. OpenCL rows also include host-to-device, kernel, and
-device-to-host timing fields. Unavailable metadata is represented explicitly
-rather than invented. The plotting utility accepts schema 1 and schema 2.
-See [BENCHMARKING.md](BENCHMARKING.md) and [OPENCL.md](OPENCL.md) for
-reproducible commands and measured results.
+CPU computation uses a host timer. OpenCL uses device events for computation
+and transfers, plus separate host clocks for the operation and for execution
+with input generation. Schema 3 CSV and JSON exports include configuration,
+device limits, timing, validation and speedups. The plotter also reads schemas
+1 and 2. See [benchmarking](BENCHMARKING.md) for measurement conventions.
