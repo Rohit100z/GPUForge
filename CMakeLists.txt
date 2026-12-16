@@ -43,6 +43,7 @@ add_library(gpuforge-core
     src/benchmark/numerical_validation.cpp
     src/benchmark/result_export.cpp
     src/benchmark/statistics.cpp
+    src/cpu/workload.cpp
     src/cpu/matrix.cpp
     src/cpu/matrix_multiplication.cpp
     src/gpu/opencl_backend.cpp
