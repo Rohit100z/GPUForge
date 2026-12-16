@@ -21,14 +21,14 @@ the nearest edge pixel, even for one-pixel axes.
 |---|---|---:|---:|
 | vector-add | Pairwise sums | 3N | N |
 | vector-multiply | Pairwise products | 3N | N |
-| dot-product | Sum of pairwise products | 2N + 1 | 2N ? 1 |
-| sum | Sum of one vector | N + 1 | N ? 1 |
-| transpose | R ? C becomes C ? R | 2N | ? |
+| dot-product | Sum of pairwise products | 2N + 1 | 2N - 1 |
+| sum | Sum of one vector | N + 1 | N - 1 |
+| transpose | R x C becomes C x R | 2N | N/A |
 | grayscale | 0.299R + 0.587G + 0.114B | 4N | 5N |
-| box-blur | Mean of a 3 ? 3 neighborhood | 2N | 9N |
-| sobel | Euclidean magnitude of 3 ? 3 Sobel gradients | 2N | ? |
+| box-blur | Mean of a 3 x 3 neighborhood | 2N | 9N |
+| sobel | Euclidean magnitude of 3 x 3 Sobel gradients | 2N | N/A |
 
-Reduction inputs are signed multiples of 1/16 in [?1,1]. CPU partials use
+Reduction inputs are signed multiples of 1/16 in [-1,1]. CPU partials use
 double accumulation and a final FP32 conversion. OpenCL uses FP32 tree sums,
 padding inactive lanes with zeros. Each power-of-two group has at most 256
 lanes. Subsequent passes alternate between scratch buffers until one scalar
@@ -61,7 +61,7 @@ events and superseded pre-0c30fc8 Phase 5 profiling measured queue delay.
 
 Windows, MSVC 19.29 x64 /O2, Core Ultra 7 155H, Intel Arc Graphics
 32.0.101.8860, commit 605fd27. Seed 5489, one warmup and five repetitions.
-Vectors have 1,048,583 elements, grids are 513 ? 769. Values are median
+Vectors have 1,048,583 elements, grids are 513 x 769. Values are median
 milliseconds. CPU and GPU totals include input generation.
 
 | Workload | Serial total | Four-worker total | GPU kernels | GPU total | Max abs error |
@@ -80,7 +80,7 @@ Only sum also had a lower GPU total. Generation, allocation, transfer and
 dispatch costs matter for these workloads. The small difference for sum
 needs more runs before drawing a general conclusion. On 512-square matrix
 multiplication the fastest CPU total was 33.435 ms (OpenMP, four threads).
-Tile 16 achieved 9.133 ms total and 1.151 ms kernel time, a 3.66? total
+Tile 16 achieved 9.133 ms total and 1.151 ms kernel time, a 3.66x total
 speedup in that run. Maximum absolute error was 9.54e-6. All 32 rows passed.
 
 ![End-to-end latency](../benchmarks/plots/phase6_latency.png)
