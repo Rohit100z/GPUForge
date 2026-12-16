@@ -204,6 +204,8 @@ the executable outside the checkout. See [archive checks](docs/BUILDING.md#nativ
 
 ## Project documentation
 
+- [Project overview and timed demonstration](docs/portfolio/PROJECT_OVERVIEW.md)
+- [Code walkthrough](docs/interview/CODEBASE_GUIDE.md) and [performance analysis](docs/interview/PERFORMANCE_ANALYSIS.md)
 - [Dashboard development and deployment](docs/DASHBOARD.md)
 - [Running a packaged CLI](docs/USAGE.md)
 
